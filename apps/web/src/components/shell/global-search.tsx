@@ -152,7 +152,7 @@ export function GlobalSearch({ groups }: { groups: NavGroup[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-11 w-full max-w-[460px] items-center gap-3 rounded-full border border-line bg-surface px-4 text-left text-[14px] text-ink-muted outline-none transition-colors hover:border-line-strong hover:bg-card focus-visible:ring-2 focus-visible:ring-ink/20 md:flex"
+        className="hidden h-11 w-full max-w-[460px] items-center gap-3 rounded-lg border border-line bg-surface px-4 text-left text-[14px] text-ink-muted outline-none transition-colors hover:border-line-strong hover:bg-card focus-visible:ring-2 focus-visible:ring-ink/20 md:flex"
         aria-label="Buka pencarian global"
         title="Cari (Ctrl/Cmd + K)"
       >
@@ -165,7 +165,7 @@ export function GlobalSearch({ groups }: { groups: NavGroup[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ink/20 md:hidden border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
+        className="grid size-11 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink/20 md:hidden border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         aria-label="Buka pencarian global"
       >
         <Search className="size-[18px]" strokeWidth={1.8} aria-hidden />

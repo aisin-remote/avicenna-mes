@@ -145,7 +145,7 @@ export default async function DashboardEfisiensiPage({
             </div>
           </Card>
 
-          <Card>
+          <Card tabel>
             <CardHeader
               icon={LineChart}
               title={`Efisiensi per jam — ${fokus ? fokus.lineCode : 'semua line'}`}
@@ -197,7 +197,7 @@ export default async function DashboardEfisiensiPage({
             </div>
           </Card>
 
-          <Card>
+          <Card tabel>
             <CardHeader
               icon={Gauge}
               title="RIL / ROL per line"

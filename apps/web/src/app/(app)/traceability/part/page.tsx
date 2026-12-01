@@ -144,7 +144,7 @@ function Unit({ hasil }: { hasil: Extract<HasilTracePart, { jenis: 'UNIT' }> }) 
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Tag}
             title="Kanban"
@@ -184,7 +184,7 @@ function Unit({ hasil }: { hasil: Extract<HasilTracePart, { jenis: 'UNIT' }> }) 
           </Table>
         </Card>
 
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Boxes}
             title="Komponen"
@@ -316,7 +316,7 @@ function UraianQr({ qr }: { qr: TraceQrUnit }) {
 
 function DaftarPart({ hasil }: { hasil: Extract<HasilTracePart, { jenis: 'PART' }> }) {
   return (
-    <Card>
+    <Card tabel>
       <CardHeader
         icon={Layers}
         title="Scan terbaru"

@@ -13,15 +13,19 @@ export function Card({
   children,
   className,
   interactive = false,
+  tabel = false,
 }: {
   children: React.ReactNode;
   className?: string;
   interactive?: boolean;
+  /** Kartu pembungkus tabel bersudut rounded-lg, bukan sudut kartu besar (Handika, 1 Des 2026). */
+  tabel?: boolean;
 }) {
   return (
     <section
       className={cn(
-        'rounded-card border border-line bg-card',
+        tabel ? 'rounded-lg' : 'rounded-card',
+        'border border-line bg-card',
         interactive &&
           'transition-all duration-300 ease-[var(--ease-out-soft)] hover:border-line-strong hover:shadow-lift',
         className,

@@ -35,7 +35,7 @@ export default async function TransferListPage({
       />
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader icon={MoveRight} title="Riwayat pemindahan" />
           <Table>
             <thead>

@@ -51,7 +51,7 @@ export default async function TransferDetailPage({
       </Reveal>
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Boxes}
             title="Barang yang dipindahkan"

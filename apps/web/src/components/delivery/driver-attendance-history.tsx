@@ -45,7 +45,7 @@ export function DriverAttendanceHistory({
   }
   const query = new URLSearchParams({ plantId: String(plantId), from, to });
   return (
-    <section className="rounded-3xl border border-line bg-card p-4 sm:p-6">
+    <section className="rounded-lg border border-line bg-card p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Riwayat Absensi Driver</h2>

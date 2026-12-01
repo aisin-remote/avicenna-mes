@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Avicenna MES',
+  title: 'AVICENNA',
   description: 'Manufacturing Execution System — AIIA',
 };
 

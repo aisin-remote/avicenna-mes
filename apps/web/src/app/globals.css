@@ -2,7 +2,7 @@
 @source '../**/*.{js,ts,jsx,tsx,mdx}';
 
 /*
- * Sistem desain Avicenna MES.
+ * Sistem desain .
  *
  * Diturunkan dari referensi CORCOM: latar hangat netral, kartu putih dengan
  * sudut sangat membulat, ikon dalam lingkaran bergaris tipis, dan aksen hitam
@@ -436,4 +436,30 @@
   .a-stagger > *:nth-child(n + 12) {
     animation-delay: 495ms;
   }
+}
+
+/*
+ * Panah dropdown <select> berjarak sama dari tepi kanan seperti teks dari tepi
+ * kiri (Handika, 1 Des 2026). Panah bawaan browser menempel di tepi dan tidak
+ * mengikuti padding, jadi diganti panah sendiri.
+ *
+ * Sengaja di luar @layer: utilitas px-* menulis padding kiri dan kanan
+ * sekaligus, dan aturan di luar layer menang atas utilitas, sehingga ruang
+ * untuk panah di kanan tidak tertimpa. Jaraknya mengikuti padding kiri lewat
+ * --jarak-select (px-3 bawaan; px-2 dan px-4 disetel di bawah).
+ */
+select:not([multiple]):not([size]) {
+  --jarak-select: 0.75rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8d86' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right var(--jarak-select) center;
+  padding-right: calc(var(--jarak-select) + 1.5rem);
+}
+select.px-2:not([multiple]):not([size]) {
+  --jarak-select: 0.5rem;
+}
+select.px-4:not([multiple]):not([size]) {
+  --jarak-select: 1rem;
 }

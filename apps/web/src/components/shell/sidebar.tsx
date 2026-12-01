@@ -96,7 +96,7 @@ export function Sidebar({
       >
         <Link
           href="/dashboard"
-          title="Avicenna MES"
+          title="Avicenna — Manufacturing Execution System"
           className={cn(
             'block min-w-0 flex-1',
             ringkas &&

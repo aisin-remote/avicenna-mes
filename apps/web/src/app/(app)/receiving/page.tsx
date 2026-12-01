@@ -76,7 +76,7 @@ export default async function ReceivingListPage({
           </Link>
         ))}
       </div>
-      <Card>
+      <Card tabel>
         <CardHeader
           icon={Truck}
           title="Sesi & riwayat penerimaan"

@@ -66,7 +66,7 @@ export function MasterPullActions({ berkalaAktif }: { berkalaAktif: boolean }) {
   }
 
   return (
-    <div className="rounded-card border border-line bg-card p-4">
+    <div className="rounded-lg border border-line bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-[13px] font-semibold text-ink-muted">

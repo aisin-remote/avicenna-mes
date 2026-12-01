@@ -109,7 +109,7 @@ function Kartu({ k }: { k: TraceKanbanDetail }) {
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Package}
             title="Isi sekarang"
@@ -141,7 +141,7 @@ function Kartu({ k }: { k: TraceKanbanDetail }) {
           </Table>
         </Card>
 
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={History}
             title="Riwayat siklus"
@@ -185,7 +185,7 @@ function Kartu({ k }: { k: TraceKanbanDetail }) {
         </Card>
       </div>
 
-      <Card>
+      <Card tabel>
         <CardHeader
           icon={History}
           title="Unit yang pernah dibawa"
@@ -224,7 +224,7 @@ function Kartu({ k }: { k: TraceKanbanDetail }) {
       </Card>
 
       {k.delivery.length > 0 ? (
-        <Card>
+        <Card tabel>
           <CardHeader icon={Truck} title="Delivery" subtitle="Loading list yang memuat kartu ini" />
           <Table>
             <thead>
@@ -261,7 +261,7 @@ function Kartu({ k }: { k: TraceKanbanDetail }) {
 
 function Daftar({ hasil }: { hasil: Extract<HasilTraceKanban, { jenis: 'DAFTAR' }> }) {
   return (
-    <Card>
+    <Card tabel>
       <CardHeader
         icon={Tag}
         title={`${hasil.kartu.length} kartu`}

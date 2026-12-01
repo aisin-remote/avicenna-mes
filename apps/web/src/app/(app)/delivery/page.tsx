@@ -134,7 +134,7 @@ export default async function DeliveryListPage({
       </Reveal>
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={attentionOnly ? AlertTriangle : Truck}
             title={attentionOnly ? 'Loading list perlu tindakan' : 'Loading list'}

@@ -388,7 +388,7 @@ export function ReceivingForm({
       </section>
 
       {/* ── Daftar barang ────────────────────────────────────────────────── */}
-      <section className="rounded-card border border-line bg-card">
+      <section className="rounded-lg border border-line bg-card">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-[15px] font-bold">Barang diterima</h2>
           <span className="tabular text-[13px] text-ink-muted">total {totalQty}</span>

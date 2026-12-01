@@ -225,7 +225,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
       <AlurProduksi />
 
-      <Card className="mt-6">
+      <Card tabel className="mt-6">
         <CardHeader
           icon={Boxes}
           title="Posisi stok terkini"
@@ -312,7 +312,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       </Card>
       <Pagination meta={balanceMeta} href={(page) => tautanHalaman('bp', page)} label="posisi" />
 
-      <Card className="mt-6">
+      <Card tabel className="mt-6">
         <CardHeader
           icon={Waypoints}
           title="Aktivitas perpindahan"

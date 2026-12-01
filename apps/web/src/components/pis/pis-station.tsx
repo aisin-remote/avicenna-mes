@@ -192,7 +192,7 @@ export function PisStation({ initial, initialPlantId, operator }: {
             <span className="rounded-full bg-ok/10 p-2 text-ok"><CheckCheck className="size-5" /></span>
           </div>
         </section>
-        <section className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line bg-card">
+        <section className="min-w-0 flex-1 overflow-hidden rounded-lg border border-line bg-card">
           <div className="flex items-center justify-between border-b border-line px-3 py-3"><h2 className="text-sm font-bold">Loading list</h2><span className="text-xs tabular-nums text-ink-muted">{packed} / {total} pcs</span></div>
           {!board.documents.length ? <p className="px-4 py-8 text-center text-sm text-ink-muted">Scan loading list untuk menampilkan daftar part.</p> :
             <div className="max-h-[48dvh] overflow-auto lg:max-h-[55dvh]">

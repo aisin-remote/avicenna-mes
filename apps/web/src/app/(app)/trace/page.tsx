@@ -66,7 +66,7 @@ export default async function DeliveryMutationPage({ searchParams }: PageProps) 
       </Reveal>
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={GitBranch}
             title="Loading list"

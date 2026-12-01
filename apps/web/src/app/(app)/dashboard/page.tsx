@@ -62,7 +62,7 @@ export default async function DashboardPage() {
 
       <Stagger className="mt-6">
         <StaggerItem>
-          <Card>
+          <Card tabel>
             <CardHeader
               icon={ChartNoAxesColumnIncreasing}
               title="Hasil produksi per proses"

@@ -115,7 +115,7 @@ export default async function LaporanProduksiPage({
           Belum ada produksi pada rentang ini.
         </Card>
       ) : lap && total ? (
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={ClipboardList}
             title={`${lap.plant?.code ?? ''} · ${lap.dari === lap.sampai ? lap.dari : `${lap.dari} s/d ${lap.sampai}`}`}

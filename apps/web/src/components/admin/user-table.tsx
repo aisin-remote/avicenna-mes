@@ -80,7 +80,7 @@ export function UserTable({
       </div>
 
 
-      <div className="overflow-x-auto rounded-card border border-line bg-card">
+      <div className="overflow-x-auto rounded-lg border border-line bg-card">
         <table className="w-full min-w-[720px] text-[14px]">
           <thead className="border-b border-line text-left text-[12px] uppercase tracking-wide text-ink-muted">
             <tr>

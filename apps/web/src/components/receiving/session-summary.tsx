@@ -81,7 +81,7 @@ export function ReceivingSummary({
           Catatan: {session.note}
         </p>
       )}
-      <Card>
+      <Card tabel>
         <CardHeader
           icon={Package}
           title="Item penerimaan"

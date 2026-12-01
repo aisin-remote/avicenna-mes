@@ -154,7 +154,7 @@ export function ImportPanel({ onImport }: { onImport: (lines: ImportedLine[]) =>
                     Tidak ada baris yang terbaca dari tempelan itu.
                   </p>
                 ) : (
-                  <div className="scroll-slim overflow-x-auto rounded-2xl border border-line">
+                  <div className="scroll-slim overflow-x-auto rounded-lg border border-line">
                     <table className="w-full text-[13px]">
                       <thead>
                         <tr className="border-b border-line text-left">

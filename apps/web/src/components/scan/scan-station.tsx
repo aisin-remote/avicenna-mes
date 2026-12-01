@@ -1495,7 +1495,7 @@ export function ScanStation({
               </p>
             </section>
 
-            <section className="rounded-card border border-line bg-card p-5">
+            <section className="rounded-lg border border-line bg-card p-5">
               <header className="flex items-baseline justify-between gap-3">
                 <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Detail loading list

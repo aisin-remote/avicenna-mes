@@ -66,7 +66,7 @@ export default async function PicklistPage({ params }: { params: Promise<{ id: s
       <section className="border-2 border-black">
         <div className="flex items-start justify-between gap-8 border-b-2 border-black p-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em]">Avicenna MES</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em]">AVICENNA</p>
             <h2 className="mt-1 text-[28px] font-black uppercase tracking-tight">
               Picklist / Loading List
             </h2>

@@ -211,7 +211,7 @@ function Ringkasan({ hasil }: { hasil: HasilImpor }) {
       </div>
 
       {hasil.ditolak.length > 0 ? (
-        <div className="mt-3 max-h-72 overflow-y-auto rounded-card border border-line">
+        <div className="mt-3 max-h-72 overflow-y-auto rounded-lg border border-line">
           <table className="w-full text-[13px]">
             <thead className="sticky top-0 border-b border-line bg-card text-left text-[12px] uppercase tracking-wide text-ink-muted">
               <tr>

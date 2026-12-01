@@ -181,7 +181,7 @@ export default async function SapPage({
           (kasus C). Hanya tampil bila ada: selain itu NG ikut baris produksinya. */}
       {ngKoreksi && ngKoreksi.jumlah > 0 ? (
         <Reveal>
-          <Card className="mb-5">
+          <Card tabel className="mb-5">
             <CardHeader
               icon={AlertTriangle}
               title="NG perlu koreksi di SAP"
@@ -231,7 +231,7 @@ export default async function SapPage({
       ) : null}
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Share2}
             title="Antrean dokumen"

@@ -156,7 +156,7 @@ export function TabelPohonFg({
 
   return (
     <>
-      <div className="scroll-slim overflow-x-auto rounded-card border border-line bg-card">
+      <div className="scroll-slim overflow-x-auto rounded-lg border border-line bg-card">
         <table className="w-full border-collapse text-[14px]">
           <thead>
             <tr>

@@ -91,7 +91,7 @@ export function MasterCycle({
           {message}
         </p>
       )}
-      <Card>
+      <Card tabel>
         <CardHeader
           icon={Pencil}
           title="Master Cycle"

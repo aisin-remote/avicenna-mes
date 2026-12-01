@@ -282,7 +282,7 @@ export default async function LoadingDetailPage({ params }: { params: Promise<{ 
         </Reveal>
 
         <Reveal>
-          <Card>
+          <Card tabel>
             <CardHeader
               icon={Truck}
               title="Muatan"

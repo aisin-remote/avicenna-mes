@@ -86,7 +86,7 @@ export function KoreksiNg({
         </button>
       </form>
 
-      <Card>
+      <Card tabel>
         <CardHeader icon={ClipboardCheck} title="Catatan NG" subtitle={`${daftar.data.length} terbaru`} />
         <Table>
           <thead>

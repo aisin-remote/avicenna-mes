@@ -63,7 +63,7 @@ export default async function ReceiptDetailPage({ params }: { params: Promise<{ 
       />
 
       <Reveal>
-        <Card>
+        <Card tabel>
           <CardHeader
             icon={Package}
             title="Barang diterima"
