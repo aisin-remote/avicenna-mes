@@ -234,7 +234,7 @@ export function ReceivingStation({
             setCloseError('');
             dialog.current?.showModal();
           }}
-          className="min-h-11 shrink-0 rounded-xl bg-accent px-4 text-sm font-bold text-white disabled:opacity-40"
+          className="min-h-11 shrink-0 px-4 text-sm font-bold disabled:opacity-40 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
         >
           Tutup sesi
         </button>
@@ -291,7 +291,7 @@ export function ReceivingStation({
                   setManual(!manual);
                   input.current?.focus();
                 }}
-                className="grid size-11 place-items-center rounded-xl border border-line"
+                className="grid size-11 place-items-center rounded-xl border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
               >
                 <Keyboard className="size-5" aria-hidden />
               </button>
@@ -300,7 +300,7 @@ export function ReceivingStation({
                 aria-label="Suara scan"
                 aria-pressed={sound}
                 onClick={() => setSound(!sound)}
-                className="grid size-11 place-items-center rounded-xl border border-line"
+                className="grid size-11 place-items-center rounded-xl border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
               >
                 {sound ? (
                   <Volume2 className="size-5" aria-hidden />
@@ -328,11 +328,11 @@ export function ReceivingStation({
               autoCapitalize="off"
               spellCheck={false}
               placeholder="Scan kanban…"
-              className="h-14 min-w-0 flex-1 rounded-xl border-2 border-line bg-surface px-3 font-mono text-base focus:border-accent focus:outline-none"
+              className="h-14 min-w-0 flex-1 rounded-lg border-2 border-line bg-surface px-3 font-mono text-base focus:border-accent focus:outline-none"
             />
             <button
               disabled={!ready || closing}
-              className="min-h-14 rounded-xl border border-line px-4 text-sm font-bold"
+              className="min-h-14 px-4 text-sm font-bold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Scan
             </button>
@@ -359,7 +359,7 @@ export function ReceivingStation({
                     setConnectionError('');
                     void pumpRef.current();
                   }}
-                  className="mt-2 min-h-11 rounded-lg border border-line px-3 font-bold"
+                  className="mt-2 min-h-11 px-3 font-bold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                 >
                   Kirim ulang
                 </button>
@@ -451,7 +451,7 @@ export function ReceivingStation({
               maxLength={255}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="mt-2 min-h-24 w-full rounded-xl border border-line bg-surface p-3 text-base font-normal"
+              className="mt-2 min-h-24 w-full rounded-lg border border-line bg-surface p-3 text-base font-normal"
             />
           </label>
           {closeError && (
@@ -464,13 +464,13 @@ export function ReceivingStation({
               type="button"
               disabled={closing}
               onClick={() => dialog.current?.close()}
-              className="min-h-12 rounded-xl border border-line px-4"
+              className="min-h-12 px-4 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Kembali
             </button>
             <button
               disabled={closing}
-              className="min-h-12 rounded-xl bg-accent px-4 font-bold text-white disabled:opacity-50"
+              className="min-h-12 px-4 font-bold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
             >
               {closing ? 'Menyimpan…' : 'Konfirmasi tutup'}
             </button>

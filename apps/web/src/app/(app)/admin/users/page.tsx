@@ -87,7 +87,7 @@ export default async function AdminUsersPage({
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Administrasi' }, { label: 'Pengguna' }]}
+        crumbs={[{ label: 'Pengaturan' }, { label: 'Pengguna' }]}
         title="Pengguna"
         description={
           adaPenyempitan

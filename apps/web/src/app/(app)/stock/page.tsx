@@ -58,7 +58,7 @@ const SAP_LABELS: Record<string, string> = {
 };
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-line bg-card px-3 py-2.5 text-[14px] text-ink outline-none transition-colors focus:border-ink';
+  'w-full rounded-lg border border-line bg-card px-3 py-2.5 text-[14px] text-ink outline-none transition-colors focus:border-ink';
 
 export default async function StockPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const katalog = await katalogProsesServer();
@@ -164,7 +164,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
             </Link>
             <button
               type="submit"
-              className="rounded-full bg-ink px-5 py-2.5 text-[14px] font-semibold text-card transition-opacity hover:opacity-85"
+              className="px-5 py-2.5 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
             >
               Terapkan
             </button>

@@ -9,7 +9,7 @@ export default function PreparationError({ reset }: { reset: () => void }) {
       </p>
       <button
         onClick={reset}
-        className="mt-4 rounded-full border border-line px-5 py-2 text-sm font-semibold"
+        className="mt-4 px-5 py-2 text-sm font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
       >
         Coba lagi
       </button>

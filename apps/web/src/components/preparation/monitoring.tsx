@@ -18,7 +18,7 @@ import {
 } from '@/app/(app)/preparation-monitoring/actions';
 
 const field =
-  'h-10 rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-ink';
+  'h-10 rounded-lg border border-line bg-card px-3 text-sm outline-none focus:border-ink';
 export function PreparationMonitoring({
   data,
   canManage,

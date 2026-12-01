@@ -102,7 +102,7 @@ export function DeliveryDocumentScan() {
             spellCheck={false}
             aria-label="Barcode manifest atau loading list"
             placeholder="scan manifest atau loading list…"
-            className="tabular h-16 w-full rounded-2xl border-2 border-line bg-surface pl-14 pr-4 text-[18px] font-semibold outline-none transition-colors focus:border-accent focus:bg-card sm:h-20 sm:rounded-3xl sm:pr-5 sm:text-[26px]"
+            className="tabular h-16 w-full rounded-lg border-2 border-line bg-surface pl-14 pr-4 text-[18px] font-semibold outline-none transition-colors focus:border-accent focus:bg-card sm:h-20 sm:rounded-3xl sm:pr-5 sm:text-[26px]"
           />
         </form>
 

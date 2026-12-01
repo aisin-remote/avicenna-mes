@@ -130,7 +130,7 @@ export function DriverPhoto({
           <button
             type="button"
             onClick={capture}
-            className="min-h-12 rounded-full bg-accent px-6 font-bold text-white"
+            className="min-h-12 px-6 font-bold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             Ambil Foto
           </button>
@@ -138,7 +138,7 @@ export function DriverPhoto({
           <button
             type="button"
             onClick={() => void open()}
-            className="min-h-12 rounded-full border border-line px-6 font-semibold"
+            className="min-h-12 px-6 font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
           >
             {value ? 'Foto Ulang' : 'Aktifkan Kamera'}
           </button>

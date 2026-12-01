@@ -60,7 +60,7 @@ export default async function LaporanProduksiPage({
             <select
               name="plant"
               defaultValue={lap?.plant?.code ?? q.plant}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+              className="h-11 rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
             >
               {(lap?.plants ?? []).map((p) => (
                 <option key={p.id} value={p.code}>
@@ -75,7 +75,7 @@ export default async function LaporanProduksiPage({
               type="date"
               name="dari"
               defaultValue={lap?.dari ?? q.dari}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+              className="h-11 rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
             />
           </label>
           <label className="block">
@@ -84,12 +84,12 @@ export default async function LaporanProduksiPage({
               type="date"
               name="sampai"
               defaultValue={lap?.sampai ?? q.sampai}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+              className="h-11 rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
             />
           </label>
           <button
             type="submit"
-            className="h-11 rounded-xl bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+            className="h-11 px-5 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             Tampilkan
           </button>

@@ -268,7 +268,7 @@ export function TransferForm({
               <button
                 type="button"
                 onClick={() => addLine()}
-                className="mt-3 inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:border-ink hover:bg-surface"
+                className="mt-3 inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 <Plus className="size-4" strokeWidth={2.4} aria-hidden />
                 Tambahkan ke daftar
@@ -341,7 +341,7 @@ export function TransferForm({
                             inputMode="decimal"
                             aria-label={`Jumlah ${l.partNumber}`}
                             className={cn(
-                              'tabular h-10 w-32 rounded-xl border bg-surface px-3 text-right outline-none focus:border-ink',
+                              'tabular h-10 w-32 rounded-lg border bg-surface px-3 text-right outline-none focus:border-ink',
                               over ? 'border-ng' : 'border-line',
                             )}
                           />
@@ -390,7 +390,7 @@ export function TransferForm({
 }
 
 const inputClass =
-  'h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
+  'h-11 w-full rounded-lg border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
 
 function EndpointPicker({
   title,

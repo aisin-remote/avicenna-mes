@@ -94,7 +94,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup pengaturan"
-                className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
               >
                 <X className="size-[18px]" strokeWidth={2} aria-hidden />
               </button>
@@ -203,7 +203,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2.5 text-[13px] font-semibold text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 <RotateCcw className="size-4" strokeWidth={1.9} aria-hidden />
                 Kembalikan ke bawaan

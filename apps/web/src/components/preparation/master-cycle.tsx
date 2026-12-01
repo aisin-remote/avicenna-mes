@@ -18,7 +18,7 @@ import {
 } from '@/app/(app)/preparation-monitoring/actions';
 
 const inputClass =
-  'h-11 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-ink';
+  'h-11 w-full rounded-lg border border-line bg-surface px-3 outline-none focus:border-ink';
 export function MasterCycle({
   data,
   canManage,
@@ -161,7 +161,7 @@ export function MasterCycle({
                           setMessage('');
                           setEditing(row);
                         }}
-                        className="rounded-lg border border-line p-2"
+                        className="rounded-lg p-2 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                       >
                         <Pencil className="size-4" />
                       </button>

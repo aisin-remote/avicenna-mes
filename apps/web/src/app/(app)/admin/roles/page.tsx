@@ -23,7 +23,7 @@ export default async function AdminRolesPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Administrasi' }, { label: 'Role & Hak Menu' }]}
+        crumbs={[{ label: 'Pengaturan' }, { label: 'Role & Hak Menu' }]}
         title="Role & Hak Menu"
         description="Jabatan, lingkup proses, dan menu yang boleh dilihat pemegangnya"
       />

@@ -34,6 +34,10 @@ import {
   ScanSearch,
   Gauge,
   ClipboardList,
+  Search,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -79,6 +83,10 @@ const ICONS: Record<string, LucideIcon> = {
   CalendarClock,
   Scissors,
   ClipboardCheck,
+  Search,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
 };
 
 /** Mengembalikan ikon Database sebagai cadangan agar UI tidak pernah kosong. */

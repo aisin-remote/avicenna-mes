@@ -429,7 +429,7 @@ export function LoadingScan({
             value={undoReason}
             onChange={(e) => setUndoReason(e.target.value)}
             disabled={undoBusy}
-            className="mt-2 h-12 w-full rounded-xl border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent"
+            className="mt-2 h-12 w-full rounded-lg border border-line bg-surface px-3 text-[16px] outline-none focus:border-accent"
           />
           {error ? (
             <p role="alert" className="mt-2 text-[13px] text-ng">
@@ -441,14 +441,14 @@ export function LoadingScan({
               type="button"
               disabled={undoBusy}
               onClick={() => setUndoLine(null)}
-              className="h-12 rounded-full border border-line px-5 text-[14px] font-semibold disabled:opacity-50"
+              className="h-12 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={undoBusy || undoReason.trim().length < 3}
-              className="h-12 rounded-full bg-accent px-5 text-[14px] font-semibold text-white disabled:opacity-50"
+              className="h-12 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
             >
               {undoBusy ? 'Menyimpan…' : 'Simpan koreksi'}
             </button>
@@ -546,7 +546,7 @@ export function LoadingScan({
                 focusInput();
               }}
               aria-label={soundOn ? 'Matikan suara' : 'Nyalakan suara'}
-              className="grid size-9 place-items-center rounded-full border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink"
+              className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
             >
               {soundOn ? (
                 <Volume2 className="size-4" strokeWidth={1.9} aria-hidden />
@@ -654,7 +654,7 @@ export function LoadingScan({
                 type="button"
                 disabled={finishing}
                 onClick={() => setConfirmFinish(false)}
-                className="h-11 px-3 text-[14px] font-semibold"
+                className="h-11 px-3 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 Kembali
               </button>
@@ -807,7 +807,7 @@ function ItemRow({
           onClick={() => void onUndo(line.id)}
           disabled={line.actualKanban === 0}
           aria-label={`Batalkan satu kanban ${line.partNumber}`}
-          className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink disabled:opacity-30"
+          className="grid size-8 shrink-0 place-items-center rounded-full disabled:opacity-30 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         >
           <Undo2 className="size-3.5" strokeWidth={1.9} aria-hidden />
         </button>

@@ -193,7 +193,7 @@ export function NgInline({
                   spellCheck={false}
                   aria-label="Barcode part NG"
                   placeholder="Fokus di sini lalu scan"
-                  className="tabular h-14 w-full rounded-2xl border-2 border-line bg-surface px-4 text-[18px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ng focus:bg-card"
+                  className="tabular h-14 w-full rounded-lg border-2 border-line bg-surface px-4 text-[18px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ng focus:bg-card"
                 />
               </form>
               {sibuk ? (
@@ -222,7 +222,7 @@ export function NgInline({
               <button
                 type="button"
                 onClick={ganti}
-                className="mt-4 inline-flex items-center gap-2 rounded-full border border-line px-3.5 py-2 text-[13px] font-medium text-ink-soft transition-colors hover:bg-surface"
+                className="mt-4 inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 <ScanLine className="size-4" strokeWidth={1.8} aria-hidden /> Scan barang lain
               </button>
@@ -289,7 +289,7 @@ export function NgInline({
                     onClick={() => void batalkan(n)}
                     disabled={sibuk}
                     aria-label={`Batalkan NG ${n.ngName ?? ''}`}
-                    className="shrink-0 rounded-full border border-line p-1.5 text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                    className="shrink-0 rounded-full p-1.5 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                   >
                     <Undo2 className="size-4" strokeWidth={1.8} aria-hidden />
                   </button>

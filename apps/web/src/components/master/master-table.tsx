@@ -198,7 +198,7 @@ export function MasterTable({
                             type="button"
                             onClick={() => setConfirmId(null)}
                             aria-label="Batal"
-                            className="grid size-9 place-items-center rounded-full border border-line transition-colors hover:bg-card"
+                            className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                           >
                             <X className="size-4" strokeWidth={2.2} aria-hidden />
                           </button>
@@ -214,7 +214,7 @@ export function MasterTable({
                             type="button"
                             onClick={() => openEdit(row)}
                             aria-label={`Ubah ${String(row.code ?? row.partNumber ?? row.id)}`}
-                            className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                            className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                           >
                             <Pencil className="size-4" strokeWidth={1.8} aria-hidden />
                           </button>

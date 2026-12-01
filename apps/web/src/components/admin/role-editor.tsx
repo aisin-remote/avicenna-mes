@@ -52,7 +52,7 @@ export function RoleEditor({
         <button
           type="button"
           onClick={() => setForm({ mode: 'buat' })}
-          className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 px-4 py-2 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
         >
           <Plus className="size-4" strokeWidth={2.2} aria-hidden /> Role baru
         </button>
@@ -78,7 +78,7 @@ export function RoleEditor({
                 type="button"
                 onClick={() => setForm({ mode: 'sunting', row: r })}
                 aria-label={`Ubah role ${r.label ?? r.name}`}
-                className="shrink-0 rounded-full border border-line p-2 text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                className="shrink-0 rounded-full p-2 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
               >
                 <Pencil className="size-4" strokeWidth={1.8} aria-hidden />
               </button>
@@ -148,7 +148,7 @@ export function RoleEditor({
 }
 
 const KELAS_INPUT =
-  'mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card';
+  'mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card';
 
 function FormRole({
   mode,
@@ -231,7 +231,7 @@ function FormRole({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-full border border-line p-1.5 text-ink-muted transition-colors hover:border-ink hover:text-ink"
+            className="rounded-full p-1.5 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
           >
             <X className="size-4" strokeWidth={2} aria-hidden />
           </button>
@@ -386,7 +386,7 @@ function FormRole({
                     <button
                       type="button"
                       onClick={() => setKonfirmasiHapus(false)}
-                      className="rounded-full border border-line px-3 py-1.5 font-semibold text-ink-soft"
+                      className="px-3 py-1.5 font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                     >
                       Batal
                     </button>
@@ -407,14 +407,14 @@ function FormRole({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full border border-line px-4 py-2 text-[14px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                className="px-4 py-2 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={pending}
-                className="rounded-full bg-accent px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="px-5 py-2 text-[14px] font-semibold disabled:opacity-60 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
               >
                 {pending ? 'Menyimpan…' : 'Simpan'}
               </button>

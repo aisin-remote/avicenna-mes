@@ -132,11 +132,11 @@ export function CustomerDocumentUpload({
           onChange={(e) => setCode(e.target.value)}
           disabled={busy}
           placeholder="Cari PDS / manifest / loading list…"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-3 text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-3 text-sm"
         />
         <button
           disabled={busy || !code.trim()}
-          className="rounded-xl border border-line px-4 py-3 text-sm font-semibold disabled:opacity-50"
+          className="px-4 py-3 text-sm font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           Cari dokumen
         </button>
@@ -181,7 +181,7 @@ export function CustomerDocumentUpload({
                   setFile(null);
                   setSaved(null);
                 }}
-                className="mt-2 w-full rounded-xl border border-line bg-surface px-3 py-3"
+                className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-3"
               >
                 {DELIVERY_DOCUMENT_KINDS.map((k) => (
                   <option key={k} value={k}>
@@ -201,7 +201,7 @@ export function CustomerDocumentUpload({
                   setFile(e.target.files?.[0] ?? null);
                   setSaved(null);
                 }}
-                className="mt-2 block w-full rounded-xl border border-line p-2 text-sm"
+                className="mt-2 block w-full rounded-lg border border-line p-2 text-sm"
               />
             </label>
           </div>
@@ -231,7 +231,7 @@ export function CustomerDocumentUpload({
             type="button"
             disabled={busy || !file}
             onClick={() => void upload()}
-            className="mt-4 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+            className="mt-4 px-5 py-3 text-sm font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             {busy
               ? 'Memproses…'

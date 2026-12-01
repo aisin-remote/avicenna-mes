@@ -47,7 +47,7 @@ export function TombolSalinBom() {
           type="button"
           onClick={salin}
           disabled={pending}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[14px] font-semibold transition-colors hover:bg-surface disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 px-4 text-[14px] font-semibold disabled:opacity-60 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           <RefreshCw className={pending ? 'size-4 animate-spin' : 'size-4'} strokeWidth={2} aria-hidden />
           Salin BOM ke Part Pairing

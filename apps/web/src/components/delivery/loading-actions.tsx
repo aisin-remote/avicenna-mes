@@ -85,7 +85,7 @@ export function LoadingActions({
           <button
             disabled={busy || totalPicked === 0}
             onClick={() => setConfirm(true)}
-            className="min-h-12 rounded-full bg-accent px-6 font-bold text-white disabled:opacity-40"
+            className="min-h-12 px-6 font-bold disabled:opacity-40 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             Finish Pulling
           </button>
@@ -100,11 +100,11 @@ export function LoadingActions({
                 <button
                   disabled={busy}
                   onClick={() => void finish()}
-                  className="min-h-11 rounded-full bg-accent px-5 font-bold text-white"
+                  className="min-h-11 px-5 font-bold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
                 >
                   {busy ? 'Memproses…' : 'Ya, Finish Pulling'}
                 </button>
-                <button disabled={busy} onClick={() => setConfirm(false)} className="min-h-11 px-4">
+                <button disabled={busy} onClick={() => setConfirm(false)} className="min-h-11 px-4 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface">
                   Kembali
                 </button>
               </div>
@@ -120,7 +120,7 @@ export function LoadingActions({
             <button
               disabled={busy}
               onClick={() => void finish()}
-              className="mt-3 min-h-11 rounded-full border border-line px-5"
+              className="mt-3 min-h-11 px-5 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Mulai alur SAP AIIA → AII
             </button>

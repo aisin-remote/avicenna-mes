@@ -32,7 +32,7 @@ export function SimulationActions({ id, reset = false }: { id: number; reset?: b
           disabled={busy}
           onClick={() => void run('PENDING')}
           aria-label="Ulangi simulasi GI"
-          className="grid size-7 place-items-center rounded-full border border-line text-ink-muted"
+          className="grid size-7 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         >
           <RotateCcw className="size-3.5" aria-hidden />
         </button>

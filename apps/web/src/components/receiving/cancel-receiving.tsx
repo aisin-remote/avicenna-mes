@@ -45,7 +45,7 @@ export function CancelReceiving({ id, received }: { id: number; received: boolea
             maxLength={255}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="mt-2 min-h-20 w-full rounded-xl border border-line bg-card p-3 font-normal"
+            className="mt-2 min-h-20 w-full rounded-lg border border-line bg-card p-3 font-normal"
           />
         </label>
         <label className="my-3 flex min-h-11 items-center gap-3">

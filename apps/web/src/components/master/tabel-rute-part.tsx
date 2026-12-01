@@ -76,7 +76,7 @@ export function TabelRutePart({
         <button
           type="button"
           onClick={() => buka(null)}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+          className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
         >
           <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
           Tambah {def.singular}
@@ -175,7 +175,7 @@ export function TabelRutePart({
                               type="button"
                               onClick={() => setConfirmId(null)}
                               aria-label="Batal"
-                              className="grid size-9 place-items-center rounded-full border border-line transition-colors hover:bg-card"
+                              className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                             >
                               <X className="size-4" strokeWidth={2.2} aria-hidden />
                             </button>
@@ -186,7 +186,7 @@ export function TabelRutePart({
                               type="button"
                               onClick={() => buka(r)}
                               aria-label={`Ubah ${r.partNumber} sequence ${r.seqNo}`}
-                              className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                              className="grid size-9 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                             >
                               <Pencil className="size-4" strokeWidth={1.8} aria-hidden />
                             </button>

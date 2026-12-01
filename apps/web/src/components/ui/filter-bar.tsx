@@ -21,7 +21,7 @@ export interface FilterTampil {
 }
 
 const kelasKendali =
-  'h-10 rounded-full border border-line bg-card px-3 text-[14px] outline-none transition-colors duration-200 focus:border-line-strong';
+  'h-10 rounded-lg border border-line bg-card px-3 text-[14px] outline-none transition-colors duration-200 focus:border-line-strong';
 
 /**
  * Satu baris kendali untuk menyaring, mencari, dan mengatur panjang halaman.

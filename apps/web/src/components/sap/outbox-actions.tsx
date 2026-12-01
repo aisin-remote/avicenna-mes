@@ -63,7 +63,7 @@ export function OutboxActions({ idGagal, tarikAktif }: { idGagal: number[]; tari
         type="button"
         onClick={() => void kumpulkan()}
         disabled={sibuk || pending}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft disabled:opacity-50"
+        className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
       >
         <RefreshCw className="size-[18px]" strokeWidth={2.2} aria-hidden />
         {sibuk ? 'Memproses…' : 'Kumpulkan sekarang'}
@@ -74,7 +74,7 @@ export function OutboxActions({ idGagal, tarikAktif }: { idGagal: number[]; tari
           type="button"
           onClick={() => void ulangi()}
           disabled={sibuk || pending}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:border-ink disabled:opacity-50"
+          className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           <RotateCcw className="size-4" strokeWidth={1.9} aria-hidden />
           Coba ulang {idGagal.length} yang gagal
@@ -86,7 +86,7 @@ export function OutboxActions({ idGagal, tarikAktif }: { idGagal: number[]; tari
           type="button"
           onClick={() => void tarikDelivery()}
           disabled={sibuk || pending}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:border-ink disabled:opacity-50"
+          className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           <Download className="size-4" strokeWidth={1.9} aria-hidden />
           Tarik delivery sekarang

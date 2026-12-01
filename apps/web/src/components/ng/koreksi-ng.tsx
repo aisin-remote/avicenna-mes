@@ -78,10 +78,10 @@ export function KoreksiNg({
             name="q"
             defaultValue={q}
             placeholder="Cari seri, nomor part, atau back number…"
-            className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-[14px] outline-none focus:border-ink"
+            className="h-10 w-full rounded-lg border border-line bg-card pl-9 pr-3 text-[14px] outline-none focus:border-ink"
           />
         </div>
-        <button type="submit" className="h-10 rounded-xl border border-line px-4 text-[14px] font-semibold hover:border-ink">
+        <button type="submit" className="h-10 px-4 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface">
           Cari
         </button>
       </form>
@@ -183,7 +183,7 @@ function BarisNg({
             <button
               type="button"
               onClick={onRiwayat}
-              className="mr-1.5 inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] font-semibold text-ink-muted hover:border-ink hover:text-ink"
+              className="mr-1.5 inline-flex h-8 items-center gap-1 px-2.5 text-[12px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               <History className="size-3.5" aria-hidden /> {n.revisi.length}
             </button>
@@ -192,7 +192,7 @@ function BarisNg({
             <button
               type="button"
               onClick={onSunting}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] font-semibold hover:border-ink"
+              className="inline-flex h-8 items-center gap-1 px-2.5 text-[12px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               <Pencil className="size-3.5" aria-hidden /> Koreksi
             </button>
@@ -295,7 +295,7 @@ function FormKoreksi({
             min={1}
             value={qty}
             onChange={(e) => setQty(e.target.value)}
-            className="tabular mt-1.5 h-10 w-full rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+            className="tabular mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
           />
         </label>
         <label className="mt-3 block">
@@ -303,7 +303,7 @@ function FormKoreksi({
           <select
             value={master}
             onChange={(e) => setMaster(e.target.value)}
-            className="mt-1.5 h-10 w-full rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+            className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
           >
             {jenis.map((j) => (
               <option key={j.id} value={j.id}>
@@ -319,7 +319,7 @@ function FormKoreksi({
             onChange={(e) => setAlasan(e.target.value)}
             rows={2}
             placeholder="Wajib — mis. salah hitung, salah jenis cacat"
-            className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 text-[14px] outline-none focus:border-ink"
+            className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-[14px] outline-none focus:border-ink"
           />
         </label>
 
@@ -328,7 +328,7 @@ function FormKoreksi({
             type="button"
             disabled={pending || alasan.trim().length < 3}
             onClick={() => kirim(0)}
-            className="h-10 rounded-xl border border-ng/45 px-4 text-[14px] font-semibold text-ng hover:bg-ng/8 disabled:opacity-50"
+            className="h-10 rounded-full border border-ng/45 px-4 text-[14px] font-semibold text-ng hover:bg-ng/8 disabled:opacity-50"
           >
             Batalkan NG
           </button>
@@ -336,7 +336,7 @@ function FormKoreksi({
             type="button"
             disabled={pending || alasan.trim().length < 3 || !(Number(qty) >= 1)}
             onClick={() => kirim(Math.round(Number(qty)))}
-            className="h-10 rounded-xl bg-accent px-5 text-[14px] font-semibold text-white hover:bg-accent-soft disabled:opacity-50"
+            className="h-10 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             {pending ? 'Menyimpan…' : 'Simpan koreksi'}
           </button>

@@ -170,7 +170,7 @@ export function KanbanCropManager({ initialProfiles }: { initialProfiles: Kanban
           <select
             value={customerId}
             onChange={(event) => selectCustomer(Number(event.target.value))}
-            className="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm outline-none focus:border-ink"
+            className="h-11 w-full rounded-lg border border-line bg-card px-3 text-sm outline-none focus:border-ink"
           >
             {profiles.map((profile) => (
               <option key={profile.customerId} value={profile.customerId}>
@@ -323,7 +323,7 @@ export function KanbanCropManager({ initialProfiles }: { initialProfiles: Kanban
             type="button"
             onClick={save}
             disabled={pending}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             <Save className="size-4" aria-hidden /> {pending ? 'Menyimpan…' : 'Simpan master'}
           </button>
@@ -331,7 +331,7 @@ export function KanbanCropManager({ initialProfiles }: { initialProfiles: Kanban
             type="button"
             onClick={() => void processPdf()}
             disabled={!file || processing}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-card px-5 text-sm font-semibold disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 px-5 text-sm font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
           >
             <Download className="size-4" aria-hidden />{' '}
             {processing ? 'Memotong…' : 'Proses & download'}

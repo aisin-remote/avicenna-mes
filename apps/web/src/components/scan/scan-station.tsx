@@ -945,7 +945,7 @@ export function ScanStation({
                 setSoundOn((v) => !v);
                 focusInput();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:bg-surface"
+              className="inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               {soundOn ? (
                 <Volume2 className="size-3.5" strokeWidth={1.8} aria-hidden />
@@ -1094,7 +1094,7 @@ export function ScanStation({
                           : 'Scan part'
                         : 'Fokus di sini lalu scan'
               }
-              className="tabular h-12 w-full rounded-2xl border-2 border-line bg-surface px-4 text-[16px] font-semibold outline-none transition-colors duration-200 placeholder:text-[14px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink focus:bg-card"
+              className="tabular h-12 w-full rounded-lg border-2 border-line bg-surface px-4 text-[16px] font-semibold outline-none transition-colors duration-200 placeholder:text-[14px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink focus:bg-card"
             />
           </form>
         </section>

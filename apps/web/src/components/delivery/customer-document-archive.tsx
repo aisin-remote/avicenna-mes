@@ -41,7 +41,7 @@ export function CustomerDocumentArchive({ deliveryId }: { deliveryId: number }) 
         </div>
         <button
           onClick={() => setVersion((v) => v + 1)}
-          className="rounded-lg border border-line px-3 py-2 text-xs font-semibold"
+          className="px-3 py-2 text-xs font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           Perbarui arsip
         </button>

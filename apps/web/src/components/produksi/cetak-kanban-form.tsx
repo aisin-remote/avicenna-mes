@@ -55,7 +55,7 @@ export function TombolBuatCetak({ pratinjau }: { pratinjau: PratinjauCetakKanban
         type="button"
         onClick={jalan}
         disabled={pending || terhalang}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft disabled:opacity-50"
+        className="inline-flex h-11 items-center gap-2 px-6 text-[14px] font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
       >
         <Printer className="size-[18px]" strokeWidth={2.2} aria-hidden />
         {pending ? 'Menyiapkan…' : `Buat & cetak ${pratinjau.total} kartu`}

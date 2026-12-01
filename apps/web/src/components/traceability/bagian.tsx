@@ -42,12 +42,12 @@ export function KotakCari({
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            className="tabular h-12 w-full rounded-xl border border-line bg-surface pl-11 pr-4 text-[15px] outline-none transition-colors focus:border-ink focus:bg-card"
+            className="tabular h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-4 text-[15px] outline-none transition-colors focus:border-ink focus:bg-card"
           />
         </label>
         <button
           type="submit"
-          className="h-12 rounded-xl bg-accent px-6 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+          className="h-12 px-6 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
         >
           Telusuri
         </button>

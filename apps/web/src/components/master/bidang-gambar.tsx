@@ -95,7 +95,7 @@ export function BidangGambar({
               type="button"
               onClick={() => inputBerkas.current?.click()}
               disabled={sibuk}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:bg-surface disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-60 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               {sibuk ? (
                 <Loader2 className="size-4 animate-spin" strokeWidth={2} aria-hidden />

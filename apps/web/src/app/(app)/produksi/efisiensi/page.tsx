@@ -81,7 +81,7 @@ export default async function DashboardEfisiensiPage({
               type="date"
               name="tanggal"
               defaultValue={d.tanggal}
-              className="h-11 rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+              className="h-11 rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
             />
           </label>
           <Pilih label="Shift" name="shift" nilai={d.shift?.code}>
@@ -101,7 +101,7 @@ export default async function DashboardEfisiensiPage({
           </Pilih>
           <button
             type="submit"
-            className="h-11 rounded-xl bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+            className="h-11 px-5 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             Tampilkan
           </button>
@@ -350,7 +350,7 @@ function Pilih({
       <select
         name={name}
         defaultValue={nilai}
-        className="h-11 rounded-xl border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
+        className="h-11 rounded-lg border border-line bg-surface px-3 text-[14px] outline-none focus:border-ink"
       >
         {children}
       </select>

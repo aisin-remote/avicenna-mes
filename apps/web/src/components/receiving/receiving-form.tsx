@@ -371,7 +371,7 @@ export function ReceivingForm({
                 spellCheck={false}
                 aria-label="Barcode barang"
                 placeholder="Fokus di sini lalu scan barcode"
-                className="tabular h-14 w-full rounded-2xl border-2 border-line bg-surface pl-12 pr-4 text-[17px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink focus:bg-card"
+                className="tabular h-14 w-full rounded-lg border-2 border-line bg-surface pl-12 pr-4 text-[17px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink focus:bg-card"
               />
             </div>
           </div>
@@ -432,7 +432,7 @@ export function ReceivingForm({
                           onChange={(e) => updateLine(l.key, { qty: e.target.value })}
                           inputMode="decimal"
                           aria-label={`Jumlah ${l.partNumber}`}
-                          className="tabular h-10 w-28 rounded-xl border border-line bg-surface px-3 text-right outline-none focus:border-ink"
+                          className="tabular h-10 w-28 rounded-lg border border-line bg-surface px-3 text-right outline-none focus:border-ink"
                         />
                       </td>
                       <td className="px-5 py-3 text-ink-muted">{l.uom}</td>
@@ -445,7 +445,7 @@ export function ReceivingForm({
                             }
                             placeholder="opsional"
                             aria-label={`Nomor lot supplier ${l.partNumber}`}
-                            className="h-10 w-44 rounded-xl border border-line bg-surface px-3 outline-none focus:border-ink"
+                            className="h-10 w-44 rounded-lg border border-line bg-surface px-3 outline-none focus:border-ink"
                           />
                         ) : (
                           <span className="text-ink-muted">—</span>
@@ -491,7 +491,7 @@ export function ReceivingForm({
 }
 
 const inputClass =
-  'h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
+  'h-11 w-full rounded-lg border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
 
 function Field({
   label,

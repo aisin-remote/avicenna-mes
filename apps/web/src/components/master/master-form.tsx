@@ -198,7 +198,7 @@ export function MasterForm({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup"
-                className="grid size-9 shrink-0 place-items-center rounded-full border border-line transition-colors hover:bg-surface"
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
               >
                 <X className="size-4" strokeWidth={2} aria-hidden />
               </button>
@@ -237,7 +237,7 @@ export function MasterForm({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="h-11 rounded-full px-5 text-[14px] font-semibold text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+                  className="h-11 px-5 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                 >
                   Batal
                 </button>
@@ -270,7 +270,7 @@ export function MasterForm({
 }
 
 const inputClass =
-  'h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
+  'h-11 w-full rounded-lg border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card';
 
 /**
  * Pemilih warna: kotak color picker + kolom hex yang bisa diketik.
@@ -299,7 +299,7 @@ function PilihWarna({ id, name, awal }: { id: string; name: string; awal: string
         aria-label="Pilih warna"
         value={sah ? warna : '#DC2626'}
         onChange={(e) => setWarna(e.target.value.toUpperCase())}
-        className="size-11 shrink-0 cursor-pointer rounded-2xl border border-line bg-surface p-1"
+        className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
       />
       <input
         type="text"

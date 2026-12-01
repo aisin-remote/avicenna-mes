@@ -319,7 +319,7 @@ export function StasiunKanban({ awal, npk }: { awal: StasiunKomponen; npk: strin
           aria-label="Scan kartu"
           spellCheck={false}
           autoComplete="off"
-          className="tabular h-12 min-w-0 flex-1 rounded-xl border-2 border-line bg-card px-3 text-[15px] font-semibold outline-none transition-colors duration-200 placeholder:text-[13px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink disabled:opacity-60"
+          className="tabular h-12 min-w-0 flex-1 rounded-lg border-2 border-line bg-card px-3 text-[15px] font-semibold outline-none transition-colors duration-200 placeholder:text-[13px] placeholder:font-normal placeholder:text-ink-muted focus:border-ink disabled:opacity-60"
         />
         <button
           type="button"

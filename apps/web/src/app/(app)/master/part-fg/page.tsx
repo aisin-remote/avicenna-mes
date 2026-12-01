@@ -66,7 +66,7 @@ export default async function PartFgPage({
         </div>
         <button
           type="submit"
-          className="h-11 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:bg-surface"
+          className="h-11 px-5 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           Buka
         </button>

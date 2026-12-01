@@ -121,7 +121,7 @@ export function PilihCari({
           }
         }}
         className={cn(
-          'flex h-11 w-full items-center gap-2 rounded-2xl border bg-card px-3 text-left text-[14px] outline-none disabled:opacity-60',
+          'flex h-11 w-full items-center gap-2 rounded-lg border bg-card px-3 text-left text-[14px] outline-none disabled:opacity-60',
           buka ? 'border-ink' : 'border-line focus:border-ink',
         )}
       >

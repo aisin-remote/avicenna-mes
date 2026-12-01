@@ -71,7 +71,7 @@ export function DriverAttendanceHistory({
               setFrom(e.target.value);
               setPage(1);
             }}
-            className="ml-2 min-h-11 rounded-xl border border-line bg-surface px-3"
+            className="ml-2 min-h-11 rounded-lg border border-line bg-surface px-3"
           />
         </label>
         <label>
@@ -84,7 +84,7 @@ export function DriverAttendanceHistory({
               setTo(e.target.value);
               setPage(1);
             }}
-            className="ml-2 min-h-11 rounded-xl border border-line bg-surface px-3"
+            className="ml-2 min-h-11 rounded-lg border border-line bg-surface px-3"
           />
         </label>
       </div>
@@ -150,7 +150,7 @@ export function DriverAttendanceHistory({
                           setFlow(null);
                           setFlowError('');
                         }}
-                        className="min-h-11 rounded-full border border-line px-4 font-semibold"
+                        className="min-h-11 px-4 font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                       >
                         Rincian
                       </button>
@@ -173,14 +173,14 @@ export function DriverAttendanceHistory({
               <button
                 disabled={page <= 1}
                 onClick={() => setPage(page - 1)}
-                className="min-h-11 rounded-full border border-line px-4 disabled:opacity-40"
+                className="min-h-11 px-4 disabled:opacity-40 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 Sebelumnya
               </button>
               <button
                 disabled={page * data.perPage >= data.total}
                 onClick={() => setPage(page + 1)}
-                className="min-h-11 rounded-full border border-line px-4 disabled:opacity-40"
+                className="min-h-11 px-4 disabled:opacity-40 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
               >
                 Berikutnya
               </button>
@@ -233,7 +233,7 @@ export function DriverAttendanceHistory({
                       </div>
                       <button
                         onClick={() => void status(o.id)}
-                        className="min-h-11 rounded-full border border-line px-4 text-xs font-semibold"
+                        className="min-h-11 px-4 text-xs font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                       >
                         Status SAP
                       </button>

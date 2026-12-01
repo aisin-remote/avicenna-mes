@@ -93,7 +93,7 @@ export function StasiunProses({
               setSummary(null);
               setGalat(null);
             }}
-            className="rounded-md border border-line px-3 py-1 font-semibold transition-colors hover:border-ink"
+            className="px-3 py-1 font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
           >
             Ganti lini
           </button>
@@ -136,7 +136,7 @@ export function StasiunProses({
             autoComplete="off"
             placeholder="mis. DCAA01"
             className={cn(
-              'w-full rounded-card border-2 bg-card px-4 py-4 text-center text-[22px] font-bold tracking-wider outline-none',
+              'w-full rounded-lg border-2 bg-card px-4 py-4 text-center text-[22px] font-bold tracking-wider outline-none',
               galat ? 'border-ng' : 'border-line focus-visible:border-ink',
             )}
           />

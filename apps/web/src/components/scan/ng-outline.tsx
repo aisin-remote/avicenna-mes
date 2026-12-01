@@ -196,7 +196,7 @@ export function NgOutline({ lineCode }: { lineCode?: string }) {
             spellCheck={false}
             aria-label={via === 'KANBAN' ? 'Barcode kanban' : 'Barcode part'}
             placeholder={terpilih ? 'Fokus di sini lalu scan' : 'Pilih jenis NG lebih dulu'}
-            className="tabular h-14 w-full rounded-2xl border-2 border-line bg-surface px-4 text-[18px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ng focus:bg-card disabled:cursor-not-allowed"
+            className="tabular h-14 w-full rounded-lg border-2 border-line bg-surface px-4 text-[18px] font-semibold outline-none transition-colors duration-200 placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-muted focus:border-ng focus:bg-card disabled:cursor-not-allowed"
           />
         </form>
 

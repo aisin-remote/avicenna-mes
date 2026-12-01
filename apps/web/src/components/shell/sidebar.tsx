@@ -16,12 +16,14 @@ import { springSnappy, durations, easeSoft } from '../motion/transitions';
 import { cn } from '../ui/cn';
 
 const RAIL_WIDTH = 76;
+/** Kunci = judul grup yang tampil (lihat LABEL_GRUP di nav-config). */
 const GROUP_ICONS: Record<string, string> = {
   Produksi: 'Factory',
   Logistik: 'Truck',
+  Traceability: 'Search',
   Integrasi: 'Share2',
   'Master Data': 'Database',
-  Administrasi: 'Users',
+  Pengaturan: 'SlidersHorizontal',
 };
 
 interface Tooltip {

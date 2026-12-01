@@ -165,7 +165,7 @@ export function GlobalSearch({ groups }: { groups: NavGroup[] }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-muted outline-none transition-colors hover:border-line-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/20 md:hidden"
+        className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ink/20 md:hidden border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         aria-label="Buka pencarian global"
       >
         <Search className="size-[18px]" strokeWidth={1.8} aria-hidden />

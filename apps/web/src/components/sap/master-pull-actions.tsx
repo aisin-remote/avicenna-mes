@@ -86,7 +86,7 @@ export function MasterPullActions({ berkalaAktif }: { berkalaAktif: boolean }) {
             type="button"
             onClick={() => void jalankan(true)}
             disabled={sibuk || pending}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:border-ink disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
           >
             <Eye className="size-4" strokeWidth={1.9} aria-hidden />
             Lihat dulu
@@ -95,7 +95,7 @@ export function MasterPullActions({ berkalaAktif }: { berkalaAktif: boolean }) {
             type="button"
             onClick={() => void jalankan(false)}
             disabled={sibuk || pending}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
           >
             <DatabaseZap className="size-[18px]" strokeWidth={2.2} aria-hidden />
             {sibuk ? 'Menarik…' : 'Tarik master sekarang'}

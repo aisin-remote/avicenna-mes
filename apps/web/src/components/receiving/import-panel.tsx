@@ -119,7 +119,7 @@ export function ImportPanel({ onImport }: { onImport: (lines: ImportedLine[]) =>
                   rows={6}
                   spellCheck={false}
                   placeholder={'CMP-B-001\t500\tpcs\tSL-77\nRM-D-001\t250\tkg'}
-                  className="tabular w-full rounded-2xl border border-line bg-surface p-4 font-mono text-[13px] outline-none transition-colors focus:border-line-strong focus:bg-card"
+                  className="tabular w-full rounded-lg border border-line bg-surface p-4 font-mono text-[13px] outline-none transition-colors focus:border-line-strong focus:bg-card"
                 />
                 <p className="mt-2 text-[13px] text-ink-muted">
                   Urutan kolom: part number, jumlah, satuan (opsional), nomor lot supplier
@@ -132,7 +132,7 @@ export function ImportPanel({ onImport }: { onImport: (lines: ImportedLine[]) =>
                   type="button"
                   onClick={preview}
                   disabled={busy || !text.trim()}
-                  className="h-11 rounded-full border border-line bg-card px-5 text-[14px] font-semibold transition-colors hover:border-line-strong hover:bg-surface disabled:opacity-50"
+                  className="h-11 px-5 text-[14px] font-semibold disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                 >
                   {busy ? 'Membaca…' : 'Baca & periksa'}
                 </button>
@@ -140,7 +140,7 @@ export function ImportPanel({ onImport }: { onImport: (lines: ImportedLine[]) =>
                   <button
                     type="button"
                     onClick={addValid}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+                    className="inline-flex h-11 items-center gap-2 px-5 text-[14px] font-semibold rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
                   >
                     <Plus className="size-4" strokeWidth={2.4} aria-hidden />
                     Tambahkan {valid.length} baris

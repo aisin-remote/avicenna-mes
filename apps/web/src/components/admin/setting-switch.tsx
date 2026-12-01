@@ -121,14 +121,14 @@ export function SettingSwitch({ def, nilai }: { def: DefinisiPengaturan; nilai: 
             <button
               type="button"
               onClick={() => kirim(true)}
-              className="h-9 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-card transition-opacity duration-200 hover:opacity-90"
+              className="h-9 px-4 text-[13.5px] font-semibold duration-200 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
             >
               Saya mengerti, nyalakan
             </button>
             <button
               type="button"
               onClick={() => setMintaKonfirmasi(false)}
-              className="h-9 rounded-full border border-line px-4 text-[13.5px] font-semibold transition-colors duration-200 hover:border-line-strong"
+              className="h-9 px-4 text-[13.5px] font-semibold duration-200 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Batal
             </button>

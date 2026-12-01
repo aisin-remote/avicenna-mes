@@ -36,7 +36,7 @@ export function PreparationDialog({
           type="button"
           aria-label="Tutup dialog"
           onClick={close}
-          className="rounded-full border border-line p-2 hover:bg-surface"
+          className="rounded-full p-2 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         >
           <X className="size-4" />
         </button>

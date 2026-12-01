@@ -48,7 +48,7 @@ export function Topbar({
           onClick={onToggleNav}
           aria-label={navOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
           aria-expanded={navOpen}
-          className="grid size-11 shrink-0 place-items-center rounded-full border border-line text-ink-soft transition-colors hover:border-ink hover:text-ink lg:hidden"
+          className="grid size-11 shrink-0 place-items-center rounded-full lg:hidden border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
         >
           {navOpen ? (
             <X className="size-5" strokeWidth={2} aria-hidden />

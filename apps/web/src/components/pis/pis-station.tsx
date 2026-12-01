@@ -10,7 +10,7 @@ import { confirmPisAction, contextPisAction, readPisAction, resetPisAction,
   scanPisAction, unlockPisAction, type PisResult } from '@/app/(station)/pis/actions';
 
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45';
-const field = 'min-h-12 w-full rounded-xl border border-line-strong bg-surface px-3 text-sm outline-none focus:border-live focus:ring-2 focus:ring-live/20';
+const field = 'min-h-12 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm outline-none focus:border-live focus:ring-2 focus:ring-live/20';
 const numbers = new Intl.NumberFormat('id-ID');
 // Rekaman suara yang sama dengan stasiun PIS lama (stagging-body).
 const SOUNDS = {
@@ -162,7 +162,7 @@ export function PisStation({ initial, initialPlantId, operator }: {
         <span className="hidden max-w-48 truncate text-sm text-ink-soft sm:block">{operator}</span>
         {board && board.plants.length > 1 && <select aria-label="Pabrik PIS" value={board.plantId} disabled={locked}
           onChange={(e) => { const id = Number(e.target.value); setCode(''); attempt.current = null; void run(() => readPisAction(id), false); }}
-          className="min-h-11 max-w-44 rounded-xl border border-line bg-surface px-2 text-sm">
+          className="min-h-11 max-w-44 rounded-lg border border-line bg-surface px-2 text-sm">
           {board.plants.map((plant) => <option key={plant.id} value={plant.id}>{plant.name}</option>)}
         </select>}
         <button type="button" className={button} aria-label={sound ? 'Matikan suara scan' : 'Aktifkan suara scan'} aria-pressed={sound} onClick={() => setSound(!sound)}>

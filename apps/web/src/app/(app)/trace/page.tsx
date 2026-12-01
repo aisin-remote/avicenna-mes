@@ -36,19 +36,19 @@ export default async function DeliveryMutationPage({ searchParams }: PageProps) 
               defaultValue={query}
               placeholder="Cari loading list, manifest, PDS, atau customer…"
               aria-label="Cari loading list"
-              className="h-11 min-w-0 rounded-xl border border-line bg-surface px-4 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card"
+              className="h-11 min-w-0 rounded-lg border border-line bg-surface px-4 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card"
             />
             <input
               type="date"
               name="date"
               defaultValue={date}
               aria-label="Tanggal delivery"
-              className="h-11 rounded-xl border border-line bg-surface px-4 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card"
+              className="h-11 rounded-lg border border-line bg-surface px-4 text-[14px] outline-none transition-colors focus:border-ink focus:bg-card"
             />
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="h-11 flex-1 rounded-xl bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft md:flex-none"
+                className="h-11 flex-1 px-5 text-[14px] font-semibold md:flex-none rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
               >
                 Tampilkan
               </button>

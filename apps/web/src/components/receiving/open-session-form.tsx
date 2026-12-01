@@ -39,7 +39,7 @@ export function OpenReceivingForm({
           }}
           aria-pressed={manual}
           aria-label="Keyboard manual"
-          className="min-h-11 rounded-xl border border-line px-3"
+          className="min-h-11 px-3 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           <Keyboard className="size-5" aria-hidden />
         </button>
@@ -73,7 +73,7 @@ export function OpenReceivingForm({
             required
             value={locationId}
             onChange={(event) => setLocationId(event.target.value)}
-            className="mt-2 h-12 w-full rounded-xl border border-line bg-surface px-3 text-ink"
+            className="mt-2 h-12 w-full rounded-lg border border-line bg-surface px-3 text-ink"
           >
             {!locations.length && <option value="">Belum ada lokasi warehouse</option>}
             {locations.map((location) => (
@@ -95,12 +95,12 @@ export function OpenReceivingForm({
             autoCapitalize="off"
             spellCheck={false}
             placeholder="Scan Order Sheet…"
-            className="mt-2 h-12 w-full rounded-xl border border-line bg-surface px-4 font-mono focus:border-accent focus:outline-none"
+            className="mt-2 h-12 w-full rounded-lg border border-line bg-surface px-4 font-mono focus:border-accent focus:outline-none"
           />
         </label>
         <button
           disabled={busy || !locations.length}
-          className="min-h-12 rounded-xl bg-accent px-6 font-semibold text-white disabled:opacity-50"
+          className="min-h-12 px-6 font-semibold disabled:opacity-50 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
         >
           {busy ? 'Membuka…' : 'Buka sesi'}
         </button>

@@ -61,7 +61,7 @@ export default function LoginPage() {
               autoFocus
               required
               placeholder="scan kartu atau ketik NPK"
-              className="h-12 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 placeholder:text-ink-muted focus:border-line-strong focus:bg-card"
+              className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 placeholder:text-ink-muted focus:border-line-strong focus:bg-card"
               onChange={(e) => {
                 /*
                  * Scanner mengetik lalu menekan Enter. Sebagian model tidak
@@ -92,7 +92,7 @@ export default function LoginPage() {
                * yang diam. Kosongnya tetap ditolak, tapi oleh server, dengan
                * kalimat yang menyebut apa yang kurang.
                */
-              className="h-12 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card"
+              className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-[15px] outline-none transition-colors duration-200 focus:border-line-strong focus:bg-card"
             />
           </div>
 

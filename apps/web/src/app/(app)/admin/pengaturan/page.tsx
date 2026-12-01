@@ -33,7 +33,7 @@ export default async function AdminSettingsPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Administrasi' }, { label: 'Pengaturan Sistem' }]}
+        crumbs={[{ label: 'Pengaturan' }, { label: 'Pengaturan Sistem' }]}
         title="Pengaturan Sistem"
         description="Saklar yang menentukan apakah sistem ini berbicara dengan sistem lain"
       />

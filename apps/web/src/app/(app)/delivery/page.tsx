@@ -50,11 +50,11 @@ export default async function DeliveryListPage({
               name="date"
               defaultValue={meta.operationalDate}
               aria-label="Hari pengiriman"
-              className="h-11 rounded-full border border-line bg-card px-4 text-[14px] outline-none focus:border-line-strong"
+              className="h-11 rounded-lg border border-line bg-card px-4 text-[14px] outline-none focus:border-line-strong"
             />
             <button
               type="submit"
-              className="h-11 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:border-ink"
+              className="h-11 px-5 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Tampilkan
             </button>

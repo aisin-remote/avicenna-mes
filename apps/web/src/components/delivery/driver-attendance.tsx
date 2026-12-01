@@ -18,9 +18,9 @@ import { DriverAttendanceHistory } from './driver-attendance-history';
 import { DeliveryReturnScan } from './delivery-return-scan';
 import { pickupDuration, pickupTime } from './driver-attendance-format';
 
-const button =
-  'min-h-12 rounded-full border border-line px-5 text-sm font-semibold disabled:opacity-40';
-const primary = `${button} border-transparent bg-accent text-white`;
+const dasar = 'min-h-12 rounded-full border px-5 text-sm font-semibold transition-colors disabled:opacity-40';
+const button = `${dasar} border-line bg-card text-ink hover:border-line-strong hover:bg-surface`;
+const primary = `${dasar} border-transparent bg-accent text-white hover:bg-accent-soft`;
 export function DriverAttendance({
   initial,
   today,
@@ -111,7 +111,7 @@ export function DriverAttendance({
               onChange={(e) => {
                 window.location.href = `/delivery-return?plantId=${e.target.value}`;
               }}
-              className="min-h-11 rounded-xl border border-line bg-card px-3 text-sm"
+              className="min-h-11 rounded-lg border border-line bg-card px-3 text-sm"
             >
               {board.plants.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -127,7 +127,7 @@ export function DriverAttendance({
               setError('');
               void refresh();
             }}
-            className="grid size-11 place-items-center rounded-full border border-line bg-card disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-full disabled:opacity-40 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
           >
             <RefreshCw className="size-4" />
           </button>
@@ -525,7 +525,7 @@ function PickupForm({
                 autoCapitalize="off"
                 spellCheck={false}
                 placeholder="Scan lalu Enter untuk menambah DO…"
-                className="min-h-14 min-w-0 flex-1 rounded-xl border border-line bg-card px-4 text-base outline-none focus:border-accent"
+                className="min-h-14 min-w-0 flex-1 rounded-lg border border-line bg-card px-4 text-base outline-none focus:border-accent"
               />
               <button disabled={busy || !code.trim()} className={primary}>
                 {busy ? 'Memeriksa…' : 'Tambah DO'}

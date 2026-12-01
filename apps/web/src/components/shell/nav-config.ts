@@ -30,12 +30,24 @@ export interface NavGroup {
  * Grup yang menjadi kosong setelah disaring tidak ditampilkan: judul grup
  * tanpa isi membuat orang mengira menunya gagal dimuat.
  */
+/**
+ * Judul grup yang tampil, bila berbeda dari kuncinya.
+ *
+ * Kunci grup ikut tersimpan di TM_MENU (CHR_MENU_GROUP, dengan CHECK
+ * constraint), jadi mengganti namanya di kontrak berarti migrasi. Yang diminta
+ * hanya tampilannya (Handika, 1 Des 2026: "Administrasi" jadi "Pengaturan",
+ * mengikuti ARES), maka cukup diterjemahkan di sini.
+ */
+export const LABEL_GRUP: Partial<Record<MenuGroup, string>> = {
+  Administrasi: 'Pengaturan',
+};
+
 export function susunNav(menus: readonly MenuRow[]): NavGroup[] {
-  return MENU_GROUPS.map((title) => ({
-    title,
+  return MENU_GROUPS.map((grup) => ({
+    title: LABEL_GRUP[grup] ?? grup,
     collapsible: true,
     items: menus
-      .filter((m) => m.group === title)
+      .filter((m) => m.group === grup)
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map((m) => ({ href: m.href, label: m.label, icon: m.icon })),
   })).filter((g) => g.items.length > 0);

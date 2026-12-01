@@ -107,7 +107,7 @@ export default async function CetakKanbanPage({
               max={SERI_KANBAN_MAKS}
               required
               defaultValue={q.dari ?? '1'}
-              className="tabular h-11 w-[120px] rounded-2xl border border-line bg-card px-3 text-[14px] outline-none focus:border-ink"
+              className="tabular h-11 w-[120px] rounded-lg border border-line bg-card px-3 text-[14px] outline-none focus:border-ink"
             />
           </label>
 
@@ -120,14 +120,14 @@ export default async function CetakKanbanPage({
               max={SERI_KANBAN_MAKS}
               required
               defaultValue={q.sampai ?? ''}
-              className="tabular h-11 w-[120px] rounded-2xl border border-line bg-card px-3 text-[14px] outline-none focus:border-ink"
+              className="tabular h-11 w-[120px] rounded-lg border border-line bg-card px-3 text-[14px] outline-none focus:border-ink"
             />
           </label>
 
           <div className="flex items-end">
             <button
               type="submit"
-              className="h-11 rounded-full border border-line px-5 text-[14px] font-semibold transition-colors hover:bg-surface"
+              className="h-11 px-5 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
             >
               Periksa
             </button>

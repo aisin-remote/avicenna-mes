@@ -34,7 +34,7 @@ export function DeliveryFlowPanel({
           <button
             disabled={pending}
             onClick={() => startTransition(() => router.refresh())}
-            className="min-h-11 rounded-full border border-line px-4 text-sm disabled:opacity-50"
+            className="min-h-11 px-4 text-sm disabled:opacity-50 rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
           >
             {pending ? 'Memuat…' : 'Perbarui status'}
           </button>

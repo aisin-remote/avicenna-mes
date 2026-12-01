@@ -73,7 +73,7 @@ export function MasterImport({
         <button
           type="button"
           onClick={() => setBuka(true)}
-          className="inline-flex items-center gap-2 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-[13px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
         >
           <Upload className="size-4" strokeWidth={1.8} aria-hidden /> Unggah Excel
         </button>
@@ -108,7 +108,7 @@ export function MasterImport({
                   type="button"
                   onClick={tutup}
                   aria-label="Tutup"
-                  className="shrink-0 rounded-full border border-line p-1.5 text-ink-muted transition-colors hover:border-ink hover:text-ink"
+                  className="shrink-0 rounded-full p-1.5 border border-line bg-card text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink"
                 >
                   <X className="size-4" strokeWidth={2} aria-hidden />
                 </button>
@@ -151,7 +151,7 @@ export function MasterImport({
                 <button
                   type="button"
                   onClick={tutup}
-                  className="rounded-full border border-line px-4 py-2 text-[14px] font-semibold text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                  className="px-4 py-2 text-[14px] font-semibold rounded-full border border-line bg-card text-ink transition-colors hover:border-line-strong hover:bg-surface"
                 >
                   {hasil && !hasil.ujiSaja ? 'Tutup' : 'Batal'}
                 </button>
@@ -162,7 +162,7 @@ export function MasterImport({
                     type="button"
                     disabled={sibuk}
                     onClick={() => jalankan(berkas, false)}
-                    className="rounded-full bg-accent px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                    className="px-5 py-2 text-[14px] font-semibold disabled:opacity-60 rounded-full bg-accent text-white transition-colors hover:bg-accent-soft"
                   >
                     {sibuk ? 'Menyimpan…' : `Simpan ${hasil.diterima} baris`}
                   </button>
