@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { SapOutboxService } from './sap-outbox.service';
+import { SapTraceService } from './sap-trace.service';
 import { StagingPushService } from '../staging/staging-push.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AdminOnly } from '../auth/admin.guard';
@@ -21,6 +22,7 @@ type SimulateInput = z.infer<typeof simulateSchema>;
 export class SapController {
   constructor(
     private readonly outbox: SapOutboxService,
+    private readonly jejak: SapTraceService,
     private readonly push: StagingPushService,
     private readonly setting: SettingService,
   ) {}
@@ -46,6 +48,15 @@ export class SapController {
       perPage: Math.min(100, Math.max(1, Number(perPage) || 25)),
       status,
     });
+  }
+
+  /**
+   * Jejak satu dokumen: baris di Avicenna (outbox, dokumen asal, mutasi, NG)
+   * dan baris yang mendarat di staging SAP. Hanya membaca di kedua sisi.
+   */
+  @Get('outbox/:id/trace')
+  trace(@Param('id', ParseIntPipe) id: number) {
+    return this.jejak.trace(id);
   }
 
   /**

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { alias } from 'drizzle-orm/pg-core';
-import { eq, and, or, desc, count, inArray, like, sql, type Database } from '@avicenna/db';
+import { eq, and, or, desc, asc, count, inArray, like, sql, type Database } from '@avicenna/db';
 import {
   deliveries,
   deliveryLines,
@@ -19,6 +19,7 @@ import {
   plants,
   kanbans,
   kanbanItems,
+  kanbanEvents,
   locations,
   lots,
   mutations,
@@ -33,6 +34,8 @@ import { galatDuplikat } from '@avicenna/db';
 const lokasiStaging = alias(locations, 'staging');
 import {
   convertCustomerPartNumber,
+  bakukanPartCustomer,
+  potongLabelCustomer,
   allocateFifo,
   modeLoading,
   perluKanbanInternal,
@@ -53,6 +56,7 @@ import type {
 } from '@avicenna/contracts';
 import { loadingRfidBatchSchema } from '@avicenna/contracts';
 import { InjectDb } from '../db/db.module';
+import { aturanLabelCustomer } from '../common/format-label-customer';
 import type { Principal } from '../auth/auth.types';
 import { prepareDeliveryOrder, lockDeliveryOrder } from './delivery-order';
 import { readDeliveryFlow, scanDriverDocument, receiveDeliveryOrderReturn } from './delivery-flow';
@@ -537,7 +541,24 @@ export class LoadingService {
         ) ?? matching[0]
       );
     };
+    /*
+     * Label kanban customer dibaca dengan master Format Label Customer — sama
+     * dengan line FG yang menutup box-nya. Tanpa ini label panjang (TMMIN 39
+     * karakter, TMMIN SUNTER 94, Suzuki QR) tidak pernah cocok di sini karena
+     * dibaca utuh sebagai nomor part (Handika, 7 Des 2026).
+     */
+    const labelCustomer = rfidTagId
+      ? []
+      : potongLabelCustomer(input.customerPart, await aturanLabelCustomer(this.db, doc.plantId));
+    const nomorLabel = new Set(labelCustomer.map((p) => p.nomorPart));
     const foundMatch =
+      (nomorLabel.size > 0
+        ? chooseLine(
+            (c) =>
+              c.customerPartNumber != null &&
+              nomorLabel.has(bakukanPartCustomer(c.customerPartNumber)),
+          )
+        : undefined) ??
       chooseLine((c) => c.customerPartNumber === converted) ??
       chooseLine((c) => c.partNumber === converted) ??
       chooseLine((c) => c.customerPartNumber === customerPart) ??
@@ -582,9 +603,82 @@ export class LoadingService {
      * tetap lolos selama label customer-nya benar — dan barang yang keliru
      * berangkat dengan dokumen yang terlihat rapi.
      */
+    /*
+     * ── Box yang ditutup di line FG dengan label customer ────────────────
+     *
+     * Di BODY label customer boleh menggantikan kartu internal (line FG
+     * mendaftarkannya sebagai kartu CUSTOMER berstatus PRODUCED). Box seperti
+     * itu memang tidak punya kanban internal, jadi yang dibuktikan di sini
+     * adalah bahwa box-nya benar hasil line: label berseri dicari lewat
+     * serinya, label tanpa seri mengambil box tertua part ini yang belum
+     * di-pull. Kartunya menjadi PULLED di transaksi yang sama dengan
+     * hitungannya (Handika, 7 Des 2026).
+     */
+    let boxLabel: { mode: 'SERI'; id: number; serial: string } | { mode: 'FIFO' } | null = null;
+    let pesanTanpaBox = 'Belum ada box part ini yang ditutup label customer di line FG. Scan kanban internalnya.';
+    if (phase === 'PULLING' && !rfidTagId && !input.internalKanban && match.partId && labelCustomer.length > 0) {
+      const kode = new Map(
+        (
+          await this.db
+            .select({ id: customers.id, code: customers.code })
+            .from(customers)
+            .where(inArray(customers.id, [...new Set(labelCustomer.map((p) => p.customerId))]))
+        ).map((c) => [c.id, c.code]),
+      );
+      const seriKartu = labelCustomer
+        .filter((p) => p.seri && kode.has(p.customerId))
+        .map((p) => `${kode.get(p.customerId)}:${p.seri}`);
+      if (seriKartu.length > 0) {
+        const [kartu] = await this.db
+          .select({ id: kanbans.id, serial: kanbans.serialNumber, status: kanbans.status })
+          .from(kanbans)
+          .where(
+            and(
+              eq(kanbans.partId, match.partId),
+              eq(kanbans.owner, 'CUSTOMER'),
+              inArray(kanbans.serialNumber, seriKartu),
+            ),
+          )
+          .limit(1);
+        if (kartu && (kartu.status === 'PRODUCED' || kartu.status === 'PULLED')) {
+          // PULLED dibiarkan lewat: pemeriksaan seri ganda di bawah yang
+          // menolaknya dengan pesan "sudah discan pada tahap ini".
+          boxLabel = { mode: 'SERI', id: kartu.id, serial: kartu.serial };
+        } else if (!kartu) {
+          pesanTanpaBox =
+            `Label seri ${seriKartu.join(' / ')} belum pernah menutup box di line FG. ` +
+            'Bila box-nya ditutup kanban internal, scan kanban internalnya.';
+        } else {
+          return this.tolakScan(
+            input.deliveryId,
+            phase,
+            converted,
+            `Label ${kartu.serial} belum menutup box di line FG (status ${kartu.status}). Scan box yang sudah jadi.`,
+            input,
+            principal,
+          );
+        }
+      } else {
+        const [ada] = await this.db
+          .select({ id: kanbans.id })
+          .from(kanbans)
+          .where(
+            and(
+              eq(kanbans.partId, match.partId),
+              eq(kanbans.owner, 'CUSTOMER'),
+              eq(kanbans.status, 'PRODUCED'),
+            ),
+          )
+          .limit(1);
+        if (ada) boxLabel = { mode: 'FIFO' };
+      }
+    }
+
     let internalSerial: string | undefined;
-    if (!rfidTagId && perluKanbanInternal(mode) && !input.internalKanban)
-      throw new BadRequestException('Scan kanban internal setelah kanban customer.');
+    if (!rfidTagId && perluKanbanInternal(mode) && !input.internalKanban && !boxLabel)
+      throw new BadRequestException(
+        labelCustomer.length > 0 ? pesanTanpaBox : 'Scan kanban internal setelah kanban customer.',
+      );
     if (perluKanbanInternal(mode) && input.internalKanban) {
       let kb;
       try {
@@ -656,7 +750,7 @@ export class LoadingService {
     // Identitas tag tidak memakai serial customer pendek yang dapat berulang antar box.
     const scanSerial = rfidHash
       ? `RFID:${rfidHash.slice(0, 59)}`
-      : (internalSerial ?? customerSerial);
+      : (internalSerial ?? (boxLabel?.mode === 'SERI' ? boxLabel.serial : customerSerial));
     let rfidDedupeKey: string | undefined;
 
     /*
@@ -894,6 +988,32 @@ export class LoadingService {
          * Postgres SELURUH ekspresi SET dinilai terhadap baris LAMA, jadi
          * keduanya memakai nilai sebelum penambahan apa pun urutannya.
          */
+        /*
+         * Kartu box berlabel customer dikunci di dalam transaksi: dua scanner
+         * yang men-scan label tanpa seri bersamaan tidak boleh mengambil box
+         * yang sama (SKIP LOCKED — yang kedua mendapat box berikutnya).
+         */
+        let kartuBox: { id: number; serial: string } | null = null;
+        if (boxLabel?.mode === 'SERI') {
+          kartuBox = { id: boxLabel.id, serial: boxLabel.serial };
+        } else if (boxLabel?.mode === 'FIFO') {
+          const [k] = await tx
+            .select({ id: kanbans.id, serial: kanbans.serialNumber })
+            .from(kanbans)
+            .where(
+              and(
+                eq(kanbans.partId, match.partId!),
+                eq(kanbans.owner, 'CUSTOMER'),
+                eq(kanbans.status, 'PRODUCED'),
+              ),
+            )
+            .orderBy(asc(kanbans.producedAt), asc(kanbans.id))
+            .limit(1)
+            .for('update', { skipLocked: true });
+          if (!k) throw new BadRequestException('Semua box part ini sudah di-pull. Periksa jumlah box di gudang.');
+          kartuBox = k;
+        }
+
         const tambah = { kanban: sql`${kolom} + 1`, qty: sql`(${kolom} + 1) * ${deliveryLines.qtyPerKanban}` };
         await tx
           .update(deliveryLines)
@@ -921,7 +1041,7 @@ export class LoadingService {
           kind: 'DELIVERY',
           partId: match.partId,
           rawCode: input.customerPart,
-          serialNumber: scanSerial || null,
+          serialNumber: scanSerial || kartuBox?.serial || null,
           qty: match.qtyPerKanban,
           userId: principal?.kind === 'user' ? principal.sub : null,
           deviceId: principal?.kind === 'device' ? principal.sub : null,
@@ -939,13 +1059,28 @@ export class LoadingService {
             deliveryLineId: match.lineId,
             phase,
             converted,
-            customerSerial: customerSerial ?? null,
+            // Seri kartu box berlabel: lepaskanKanban() menemukan kartunya lewat ini saat truk berangkat.
+            customerSerial: kartuBox?.serial ?? customerSerial ?? null,
             internalSerial: internalSerial ?? null,
+            ...(kartuBox ? { customerKanbanId: kartuBox.id } : {}),
             ...(rfidTagId
               ? { method: 'RFID', rfidTagId, rfidSerialInput: input.serialNumber ?? null }
               : {}),
           },
         });
+
+        if (kartuBox) {
+          await tx.update(kanbans).set({ status: 'PULLED' }).where(eq(kanbans.id, kartuBox.id));
+          await tx.insert(kanbanEvents).values({
+            kanbanId: kartuBox.id,
+            type: 'PULLED',
+            qty: match.qtyPerKanban,
+            userId: principal?.kind === 'user' ? principal.sub : null,
+            deviceId: principal?.kind === 'device' ? principal.sub : null,
+            occurredAt: new Date(),
+            meta: { deliveryId: input.deliveryId, deliveryLineId: match.lineId },
+          });
+        }
 
         // Dokumen maju sendiri pada scan pertama tiap tahap, tanpa perlu
         // ditekan manual — operator sudah memegang barang, bukan tetikus.
@@ -1151,6 +1286,26 @@ export class LoadingService {
       }
       const undoneScan = activeScans.at(-1);
 
+      // Box berlabel customer yang ikut dibatalkan kembali menunggu di gudang.
+      const kartuBatal = (undoneScan?.meta as { customerKanbanId?: number } | null)?.customerKanbanId;
+      if (phase === 'PULLING' && kartuBatal) {
+        const kembali = await tx
+          .update(kanbans)
+          .set({ status: 'PRODUCED' })
+          .where(and(eq(kanbans.id, kartuBatal), eq(kanbans.status, 'PULLED')))
+          .returning({ id: kanbans.id });
+        if (kembali.length > 0) {
+          await tx.insert(kanbanEvents).values({
+            kanbanId: kartuBatal,
+            type: 'ADJUSTED',
+            qty: line.qtyPerKanban,
+            userId: principal?.kind === 'user' ? principal.sub : null,
+            occurredAt: new Date(),
+            meta: { deliveryId, deliveryLineId: lineId, alasan: `pulling dibatalkan: ${reason.trim()}` },
+          });
+        }
+      }
+
       await tx
         .update(deliveryLines)
         .set(
@@ -1177,6 +1332,7 @@ export class LoadingService {
           reason: reason.trim(),
           customerSerial:
             (undoneScan?.meta as { customerSerial?: string } | null)?.customerSerial ?? null,
+          ...(kartuBatal ? { customerKanbanId: kartuBatal } : {}),
           internalSerial:
             (undoneScan?.meta as { internalSerial?: string } | null)?.internalSerial ?? null,
           ...((undoneScan?.meta as { rfidTagId?: string } | null)?.rfidTagId

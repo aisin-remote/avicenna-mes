@@ -44,6 +44,8 @@ export const KUNCI_ALAMI: Record<MasterEntity, KunciAlami> = {
   customers: { kolom: 'code', perPabrik: false },
   // Identitas sebenarnya customer + nomor part customer; UNIQUE database menjaganya.
   'customer-parts': { kolom: 'customerId', perPabrik: false },
+  // Tidak punya kode; satu customer boleh punya beberapa format.
+  'customer-label-formats': { kolom: 'customerId', perPabrik: false },
   'driver-destinations': { kolom: 'code', perPabrik: true },
   suppliers: { kolom: 'code', perPabrik: false },
   lines: { kolom: 'code', perPabrik: true },

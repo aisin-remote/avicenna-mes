@@ -232,6 +232,13 @@
       "when": 1795485665040,
       "tag": "0032_kanban_customer_berputar",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796605823287,
+      "tag": "0033_format_label_customer",
+      "breakpoints": true
     }
   ]
 }

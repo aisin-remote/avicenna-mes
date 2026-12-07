@@ -90,6 +90,7 @@ import type {
   StationResult,
 } from '@avicenna/contracts';
 import { InjectDb } from '../db/db.module';
+import { aturanLabelCustomer, panjangLabelCustomer } from '../common/format-label-customer';
 import { ProcessTypeService } from '../master/process-type.service';
 import { BelanjaService } from '../belanja/belanja.service';
 import { DandoriService } from './dandori.service';
@@ -1443,18 +1444,8 @@ export class ScanService {
     opsi: OpsiIngest,
     { wajibSeri = false }: { wajibSeri?: boolean } = {},
   ): Promise<LabelCustomer | null> {
-    const aturan = await this.db
-      .select({
-        customerId: customers.id,
-        partNumberFormat: customers.partNumberFormat,
-        labelLength: customers.labelLength,
-        labelPartStart: customers.labelPartStart,
-        labelPartLength: customers.labelPartLength,
-        labelSerialStart: customers.labelSerialStart,
-        labelSerialLength: customers.labelSerialLength,
-      })
-      .from(customers)
-      .where(eq(customers.isActive, true));
+    // Master Format Label Customer, hanya yang berlaku di pabrik line ini.
+    const aturan = await aturanLabelCustomer(this.db, plantId);
     const potongan = potongLabelCustomer(raw, aturan);
     if (potongan.length === 0) return null;
 
@@ -1537,10 +1528,35 @@ export class ScanService {
 
     if (!opsi.ujiSaja) {
       const [ada] = await this.db
-        .select({ id: kanbans.id })
+        .select({
+          id: kanbans.id,
+          status: kanbans.status,
+          qtyPerBox: kanbans.qtyPerBox,
+          unitPerKanban: kanbans.unitPerKanban,
+        })
         .from(kanbans)
         .where(and(eq(kanbans.partId, part.id), eq(kanbans.serialNumber, serialNumber)))
         .limit(1);
+      /*
+       * Kartu customer yang BERPUTAR (RFID TMMIN) dipakai ulang tiap siklus,
+       * sedangkan isinya ikut master saat ini. Isi per box yang dinaikkan
+       * (mis. 1 → 2) harus berlaku juga untuk kartu yang sudah beredar —
+       * tanpa ini kartu lama tetap menutup box setelah 1 unit. Hanya kartu
+       * KOSONG yang disesuaikan: box yang sedang terisi tetap dengan isi
+       * awalnya sampai selesai. Simulasi RFID TMMIN, Handika 4 Des 2026.
+       */
+      if (ada && ada.status === 'AVAILABLE' && (ada.qtyPerBox !== qtyPerKanban || ada.unitPerKanban !== qtyPerKanban)) {
+        const [isi] = await this.db
+          .select({ n: count() })
+          .from(kanbanItems)
+          .where(eq(kanbanItems.kanbanId, ada.id));
+        if (Number(isi?.n ?? 0) === 0) {
+          await this.db
+            .update(kanbans)
+            .set({ qtyPerBox: qtyPerKanban, unitPerKanban: qtyPerKanban })
+            .where(eq(kanbans.id, ada.id));
+        }
+      }
       if (!ada) {
         await this.db.insert(kanbans).values({
           plantId,
@@ -2142,14 +2158,7 @@ export class ScanService {
   }
 
   /** Apakah ada part di line ini yang ditutup kartu, walau bawaan line-nya tidak. */
-  /** Panjang label kanban customer yang dijaga panjangnya (master Customer aktif). */
-  private async panjangLabelCustomer(): Promise<number[]> {
-    const rows = await this.db
-      .selectDistinct({ n: customers.labelLength })
-      .from(customers)
-      .where(and(eq(customers.isActive, true), sql`${customers.labelLength} > 0`));
-    return rows.map((r) => r.n!).sort((a, b) => a - b);
-  }
+
 
   private async lineMenerimaKartu(line: {
     id: number;
@@ -2375,7 +2384,7 @@ export class ScanService {
         scanMode: await this.modeScanLini(line.processType, line.scanMode),
         menerimaKartu: await this.lineMenerimaKartu(line),
         wajibDandori: await this.dandori.wajib(line),
-        panjangLabelCustomer: await this.panjangLabelCustomer(),
+        panjangLabelCustomer: await panjangLabelCustomer(this.db, line.plantId),
       },
       dandori: await this.dandori.keadaan(line),
       ...(await this.hitunganUntukHasil(lineCode)),

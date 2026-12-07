@@ -120,3 +120,14 @@ export async function tarikMasterAction(
     return { error: toMessage(err) };
   }
 }
+
+/** Jejak satu dokumen outbox di Avicenna dan staging — dibuka dari modal detail. */
+export async function traceOutboxAction(
+  id: number,
+): Promise<import('@/lib/sap-api').TraceDokumen | { error: string }> {
+  try {
+    return await apiFetch<import('@/lib/sap-api').TraceDokumen>(`/sap/outbox/${id}/trace`);
+  } catch (err) {
+    return { error: toMessage(err) };
+  }
+}

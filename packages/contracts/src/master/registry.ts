@@ -19,6 +19,7 @@ export const MASTER_ENTITIES = [
   'parts',
   'customers',
   'customer-parts',
+  'customer-label-formats',
   'driver-destinations',
   'suppliers',
   'machines',
@@ -460,43 +461,9 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         hint: 'Aturan penulisan nomor part pada barcode customer. Menentukan bagaimana barcode saat muat dicocokkan ke master.',
       },
       /*
-       * Aturan baca label kanban customer — salinan master `customers` bella.
-       * Posisi mulai dari 0; label di-trim dulu sebelum diukur.
+       * Aturan baca label kanban customer pindah ke master Format Label
+       * Customer (7 Des 2026) — satu customer bisa punya beberapa format.
        */
-      {
-        name: 'labelLength',
-        label: 'Panjang Label',
-        kind: 'number',
-        min: 0,
-        numeric: true,
-        inList: true,
-        hint: 'Panjang label kanban customer (karakter). Kosong/0 = tanpa penjagaan panjang.',
-      },
-      {
-        name: 'labelPartStart',
-        label: 'Posisi Part',
-        kind: 'number',
-        min: 0,
-        numeric: true,
-        hint: 'Posisi awal nomor part customer di label, mulai dari 0.',
-      },
-      {
-        name: 'labelPartLength',
-        label: 'Panjang Part',
-        kind: 'number',
-        min: 0,
-        numeric: true,
-        hint: 'Jumlah karakter nomor part. Kosong/0 = seluruh isi label adalah nomor part.',
-      },
-      {
-        name: 'labelSerialStart',
-        label: 'Posisi Seri',
-        kind: 'number',
-        min: 0,
-        numeric: true,
-        hint: 'Posisi seri label, bila labelnya punya. Seri mencegah label yang sama dicatat dua kali.',
-      },
-      { name: 'labelSerialLength', label: 'Panjang Seri', kind: 'number', min: 0, numeric: true },
       {
         name: 'kanbanBerputar',
         label: 'Kanban Berputar',
@@ -563,6 +530,98 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         inList: true,
         hint: 'Isi box menurut customer. Bila berbeda dari Qty/Box master part, scan label ditolak.',
       },
+    ],
+  },
+
+  /**
+   * FORMAT LABEL CUSTOMER — cara membaca label kanban customer yang di-scan di
+   * line FG (pengganti kartu internal) dan saat pulling. Posisi mulai dari 0;
+   * label di-trim dulu sebelum diukur. Isi awal disalin dari kolom label
+   * master Customer (asal bella), 7 Des 2026.
+   */
+  'customer-label-formats': {
+    key: 'customer-label-formats',
+    label: 'Format Label Customer',
+    singular: 'Format Label',
+    icon: 'ScanBarcode',
+    description: 'Cara membaca label kanban customer di line FG dan pulling',
+    searchFields: ['name', 'sample'],
+    defaultSort: 'labelLength',
+    fields: [
+      {
+        name: 'customerId',
+        label: 'Customer',
+        kind: 'reference',
+        refEntity: 'customers',
+        required: true,
+        inList: true,
+      },
+      {
+        name: 'plantId',
+        label: 'Pabrik',
+        kind: 'reference',
+        refEntity: 'plants',
+        inList: true,
+        hint: 'Kosong = berlaku di semua pabrik. Isi supaya label pendek BODY tidak ikut terbaca di UNIT.',
+      },
+      {
+        name: 'name',
+        label: 'Nama Format',
+        kind: 'text',
+        required: true,
+        max: 64,
+        inList: true,
+        hint: 'Mis. "MMKI barcode part 10 karakter" atau "TMMIN kanban RFID".',
+      },
+      {
+        name: 'labelLength',
+        label: 'Panjang Label',
+        kind: 'number',
+        required: true,
+        min: 1,
+        numeric: true,
+        inList: true,
+        hint: 'Jumlah karakter label setelah spasi di ujung dibuang. Label dengan panjang lain tidak dibaca dengan format ini.',
+      },
+      {
+        name: 'partStart',
+        label: 'Posisi Part',
+        kind: 'number',
+        required: true,
+        min: 0,
+        defaultValue: 0,
+        numeric: true,
+        inList: true,
+        hint: 'Posisi awal nomor part customer, mulai dari 0.',
+      },
+      {
+        name: 'partLength',
+        label: 'Panjang Part',
+        kind: 'number',
+        min: 0,
+        numeric: true,
+        inList: true,
+        hint: 'Kosong/0 = seluruh label adalah nomor part (mis. MMKI).',
+      },
+      {
+        name: 'serialStart',
+        label: 'Posisi Seri',
+        kind: 'number',
+        min: 0,
+        numeric: true,
+        inList: true,
+        hint: 'Isi bila label punya seri. Seri membuat label yang sama tidak bisa dicatat dua kali.',
+      },
+      { name: 'serialLength', label: 'Panjang Seri', kind: 'number', min: 0, numeric: true, inList: true },
+      {
+        name: 'sample',
+        label: 'Contoh Label',
+        kind: 'text',
+        max: 255,
+        inList: true,
+        hint: 'Salinan label asli hasil scan. Dipakai untuk menguji format ini.',
+      },
+      activeField,
     ],
   },
 

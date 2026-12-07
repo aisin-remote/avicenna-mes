@@ -18,6 +18,7 @@ import { Reveal } from '@/components/motion/reveal';
 import { OutboxActions } from '@/components/sap/outbox-actions';
 import { MasterPullActions } from '@/components/sap/master-pull-actions';
 import { SimulationActions } from '@/components/sap/simulation-actions';
+import { OutboxDetail } from '@/components/sap/outbox-detail';
 import { cn } from '@/components/ui/cn';
 
 export const dynamic = 'force-dynamic';
@@ -286,8 +287,7 @@ export default async function SapPage({
                 data.map((d) => (
                   <Tr key={d.id}>
                     <Td strong className="tabular whitespace-nowrap">
-                      {d.sourceTable}
-                      <span className="font-normal text-ink-muted"> #{d.sourceId}</span>
+                      <OutboxDetail id={d.id} sourceTable={d.sourceTable} sourceId={d.sourceId} />
                     </Td>
                     <Td>{d.docType}</Td>
                     <Td className="tabular">{d.movementType ?? '—'}</Td>

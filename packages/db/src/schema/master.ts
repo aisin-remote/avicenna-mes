@@ -656,6 +656,44 @@ export const customerParts = masterSchema.table(
   ],
 );
 
+/**
+ * FORMAT LABEL KANBAN CUSTOMER — cara membaca label customer yang di-scan di
+ * line FG (pengganti kartu internal) dan saat pulling.
+ *
+ * Satu customer boleh punya beberapa format (mis. TMMIN: label 39 karakter di
+ * BODY dan kanban RFID 37 karakter di UNIT), dan format bisa dibatasi ke satu
+ * pabrik supaya label pendek BODY tidak ikut terbaca di UNIT. Pabrik kosong =
+ * berlaku di semua pabrik.
+ *
+ * Posisi mulai dari 0; label di-trim dan dibesarkan sebelum diukur dan
+ * dipotong (lihat potongLabelCustomer di @avicenna/domain). Isi awalnya
+ * disalin dari kolom INT_LABEL_* master Customer (asal bella), 7 Des 2026.
+ */
+export const customerLabelFormats = masterSchema.table(
+  'TM_CUST_LABEL_FORMAT',
+  {
+    id: pk(),
+    customerId: fk('INT_CUSTOMER_ID')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    plantId: fk('INT_PLANT_ID').references(() => plants.id),
+    name: varchar('CHR_NAME', { length: 64 }).notNull(),
+    labelLength: integer('INT_LABEL_LENGTH').notNull(),
+    partStart: integer('INT_PART_START').notNull().default(0),
+    partLength: integer('INT_PART_LENGTH'),
+    serialStart: integer('INT_SERIAL_START'),
+    serialLength: integer('INT_SERIAL_LENGTH'),
+    /** Contoh label asli, untuk diuji di layar master dan dibaca orang. */
+    sample: varchar('CHR_SAMPLE', { length: 255 }),
+    isActive: boolean('FLG_IS_ACTIVE').notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    index('TM_CUST_LABEL_FORMAT_CUSTOMER_IDX').on(t.customerId),
+    index('TM_CUST_LABEL_FORMAT_LENGTH_IDX').on(t.labelLength),
+  ],
+);
+
 /** Mesin produksi. `externalRef` menautkan ke ID mesin di SQL Server J922. */
 export const machines = masterSchema.table(
   'TM_MACHINE',

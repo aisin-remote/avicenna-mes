@@ -105,3 +105,22 @@ export interface NgPerluKoreksi {
 export function getNgPerluKoreksi(): Promise<NgPerluKoreksi> {
   return apiFetch<NgPerluKoreksi>('/sap/ng-perlu-koreksi?limit=100');
 }
+
+/** Satu tabel yang disentuh dokumen outbox, dengan baris apa adanya. */
+export interface TabelTrace {
+  sistem: 'avicenna' | 'staging';
+  tabel: string;
+  kunci: string;
+  baris: Record<string, unknown>[];
+  catatan?: string;
+}
+
+export interface TraceDokumen {
+  id: number;
+  docType: string;
+  status: string;
+  rujukan: string;
+  stagingNumber: number | null;
+  avicenna: TabelTrace[];
+  staging: { database: string | null; tabel: TabelTrace[]; catatan: string | null };
+}
