@@ -103,19 +103,21 @@ export function MasterTable({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-end">
-        <motion.button
-          type="button"
-          onClick={openCreate}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
-          transition={{ duration: durations.fast, ease: easeSoft }}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
-        >
-          <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
-          Tambah {def.singular}
-        </motion.button>
-      </div>
+      {def.dariStaging ? null : (
+        <div className="mb-4 flex items-center justify-end">
+          <motion.button
+            type="button"
+            onClick={openCreate}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ duration: durations.fast, ease: easeSoft }}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-soft"
+          >
+            <Plus className="size-[18px]" strokeWidth={2.4} aria-hidden />
+            Tambah {def.singular}
+          </motion.button>
+        </div>
+      )}
 
       <div className="scroll-slim overflow-x-auto rounded-lg border border-line bg-card">
         <table className="w-full border-collapse text-[14px]">
@@ -147,6 +149,8 @@ export function MasterTable({
                 >
                   {disaring ? (
                     <>Tidak ada {def.label.toLowerCase()} yang cocok dengan saringan.</>
+                  ) : def.dariStaging ? (
+                    <>Belum ada data {def.label.toLowerCase()}. Jalankan tarik master dari SAP.</>
                   ) : (
                     <>
                       Belum ada data {def.label.toLowerCase()}. Tekan

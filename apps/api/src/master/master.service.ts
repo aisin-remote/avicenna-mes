@@ -27,6 +27,7 @@ import {
 import { InjectDb } from '../db/db.module';
 import { ProcessTypeService } from './process-type.service';
 import { validationError } from '../common/validation-error';
+import { kolomStagingDiubah } from './kolom-staging';
 
 export interface ListParams {
   page: number;
@@ -324,7 +325,9 @@ export class MasterService {
     for (const r of rute) {
       const wc = r.lineCode ?? r.processType;
       if (tujuanId !== null && r.transferLocationId === tujuanId) {
-        pesan.push(`${wc}: SLOC Transfer rute sama dengan SLOC Tujuan ini — kosongkan transfernya dulu.`);
+        pesan.push(
+          `${wc}: SLOC Transfer rute sama dengan SLOC Tujuan ini — kosongkan transfernya dulu.`,
+        );
       }
       if (tujuanId === null && (r.sapProductionEnabled || r.transferLocationId !== null)) {
         pesan.push(`${wc}: rute ini push produksi atau transfer, jadi SLOC Tujuan wajib diisi.`);
@@ -768,13 +771,22 @@ export class MasterService {
       const kode = String(values.code).trim().toUpperCase();
       values.code = kode;
       if (!/^[A-Z][A-Z0-9_]{1,31}$/.test(kode)) {
-        pesan.push({ field: 'code', message: 'Kode grup: HURUF BESAR, angka, dan garis bawah, mis. PACKING_ELC.' });
+        pesan.push({
+          field: 'code',
+          message: 'Kode grup: HURUF BESAR, angka, dan garis bawah, mis. PACKING_ELC.',
+        });
       } else if (terkunci && kode !== barisLama?.code) {
-        pesan.push({ field: 'code', message: `Kode ${String(barisLama?.code)} dipakai langsung oleh program — tidak bisa diganti.` });
+        pesan.push({
+          field: 'code',
+          message: `Kode ${String(barisLama?.code)} dipakai langsung oleh program — tidak bisa diganti.`,
+        });
       }
     }
     if (terkunci && values.isActive === false) {
-      pesan.push({ field: 'isActive', message: `Grup ${String(barisLama?.code)} dipakai langsung oleh program — tidak bisa dinonaktifkan.` });
+      pesan.push({
+        field: 'isActive',
+        message: `Grup ${String(barisLama?.code)} dipakai langsung oleh program — tidak bisa dinonaktifkan.`,
+      });
     }
 
     if (pesan.length > 0) {
@@ -787,7 +799,42 @@ export class MasterService {
     }
   }
 
+  /**
+   * Master yang barisnya dibuat tarik master staging tidak bisa ditambah
+   * lewat layar atau Excel. Tarik master sendiri menulis langsung ke tabel,
+   * tidak lewat service ini.
+   */
+  pastikanBolehTambah(entity: MasterEntity) {
+    const def = getEntityDef(entity);
+    if (def.dariStaging) {
+      throw new BadRequestException(
+        `${def.label} diisi dari SAP (staging) dan tidak bisa ditambah di Avicenna. ` +
+          'Daftarkan di SAP, lalu jalankan tarik master.',
+      );
+    }
+  }
+
+  private pastikanKolomStagingTetap(
+    entity: MasterEntity,
+    values: Record<string, unknown>,
+    barisLama: Record<string, unknown>,
+  ) {
+    const def = getEntityDef(entity);
+    const diubah = kolomStagingDiubah(def, values, barisLama);
+    if (diubah.length === 0) return;
+    throw new BadRequestException({
+      statusCode: 400,
+      error: 'ValidationError',
+      message: 'Kolom dari SAP tidak bisa diubah di Avicenna',
+      details: diubah.map((field) => ({
+        field,
+        message: `${def.fields.find((f) => f.name === field)?.label ?? field} berasal dari SAP (staging) — ubah di SAP, lalu tarik master.`,
+      })),
+    });
+  }
+
   async create(entity: MasterEntity, body: unknown) {
+    this.pastikanBolehTambah(entity);
     const parsed = buildCreateSchema(entity).safeParse(body);
     if (!parsed.success) throw validationError(parsed.error);
 
@@ -825,6 +872,7 @@ export class MasterService {
 
     const table = this.table(entity);
     const barisLama = await this.findOne(entity, id);
+    this.pastikanKolomStagingTetap(entity, values, barisLama as Record<string, unknown>);
     await this.pastikanSatuPabrik(entity, values, barisLama as Record<string, unknown>);
     await this.pastikanAnggotaTooling(entity, values, barisLama as Record<string, unknown>);
     await this.pastikanRuteProsesWajar(entity, values, barisLama as Record<string, unknown>);

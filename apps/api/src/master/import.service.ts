@@ -41,6 +41,7 @@ export class MasterImportService {
    * kolom wajib hilang. Semuanya baru ketahuan setelah diunggah.
    */
   async template(entity: MasterEntity): Promise<Buffer> {
+    this.master.pastikanBolehTambah(entity);
     const def = ENTITY_DEFS[entity];
     const kolom = kolomImpor(entity);
 
@@ -221,6 +222,7 @@ export class MasterImportService {
    * pratinjau berarti kesalahan baru ketahuan setelah ratusan baris masuk.
    */
   async impor(entity: MasterEntity, berkas: Buffer, ujiSaja: boolean): Promise<HasilImpor> {
+    this.master.pastikanBolehTambah(entity);
     const kolom = kolomImpor(entity);
     const wb = new ExcelJS.Workbook();
 

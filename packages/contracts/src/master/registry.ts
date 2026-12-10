@@ -50,12 +50,7 @@ export type MasterEntity = (typeof MASTER_ENTITIES)[number];
  * tidak menyebut sebabnya.
  */
 export { SAP_CLASSES, SCAN_MODES, SCAN_MODE_LABELS } from '../common';
-import {
-  SAP_CLASSES,
-  SCAN_MODES,
-  SCAN_MODE_LABELS,
-  LOCATION_KINDS,
-} from '../common';
+import { SAP_CLASSES, SCAN_MODES, SCAN_MODE_LABELS, LOCATION_KINDS } from '../common';
 /*
  * LOCATION_KINDS pernah ditulis ulang di sini, dan itu salinan KETIGA — satu
  * di common, satu di skema database, satu di sini. Pilihan di formulir master
@@ -167,6 +162,16 @@ export interface FieldDef {
   min?: number;
   hint?: string;
   defaultValue?: string | number | boolean;
+  /**
+   * Nilainya datang dari staging SAP (tarik master) — baca-saja di layar.
+   *
+   * Keputusan Handika 8 Des 2026: data yang sumbernya SAP diubah di SAP, bukan
+   * di Avicenna. Mengubahnya di sini hanya bertahan sampai tarikan berikutnya
+   * menimpanya, atau malah membuat Avicenna dan SAP berbeda tanpa ketahuan.
+   * Kolom milik Avicenna sendiri (cara telusur, foto, flag customer, …) tetap
+   * bisa diubah. Server menolak perubahan nilai kolom ini.
+   */
+  dariStaging?: boolean;
 }
 
 export interface EntityDef {
@@ -183,7 +188,18 @@ export interface EntityDef {
   /** Kolom untuk mengurutkan daftar secara bawaan. */
   defaultSort: string;
   fields: FieldDef[];
+  /**
+   * Barisnya dibuat oleh tarik master dari staging SAP, bukan oleh orang.
+   *
+   * Tidak ada Tambah dan Impor Excel; yang ada diubah sebatas kolom milik
+   * Avicenna (lihat `FieldDef.dariStaging`). Berlaku di semua pabrik,
+   * termasuk Electric (keputusan Handika 8 Des 2026).
+   */
+  dariStaging?: boolean;
 }
+
+/** Keterangan kolom baca-saja: menyebut di mana nilainya harus diubah. */
+export const HINT_STAGING = 'Dari SAP (staging) — ubah di SAP, lalu tarik master.';
 
 const activeField: FieldDef = {
   name: 'isActive',
@@ -192,6 +208,26 @@ const activeField: FieldDef = {
   inList: true,
   defaultValue: true,
   hint: 'Data non-aktif tidak muncul sebagai pilihan di modul lain, tapi riwayatnya tetap utuh.',
+};
+
+/** Kode & nama customer/supplier — keduanya ditarik dari staging. */
+const kodeStaging: FieldDef = {
+  name: 'code',
+  label: 'Kode',
+  kind: 'text',
+  required: true,
+  max: 32,
+  inList: true,
+  dariStaging: true,
+};
+const namaStaging: FieldDef = {
+  name: 'name',
+  label: 'Nama',
+  kind: 'text',
+  required: true,
+  max: 128,
+  inList: true,
+  dariStaging: true,
 };
 
 const plantRef: FieldDef = {
@@ -332,8 +368,9 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
     description: 'Part internal beserta standar kemasannya',
     searchFields: ['partNumber', 'name', 'backNumber'],
     defaultSort: 'partNumber',
+    dariStaging: true,
     fields: [
-      plantRef,
+      { ...plantRef, dariStaging: true },
       { name: 'lineId', label: 'Line', kind: 'reference', refEntity: 'lines', inList: true },
       {
         name: 'partNumber',
@@ -342,9 +379,25 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         required: true,
         max: 64,
         inList: true,
+        dariStaging: true,
       },
-      { name: 'backNumber', label: 'Back Number', kind: 'text', max: 64, inList: true },
-      { name: 'name', label: 'Nama', kind: 'text', required: true, max: 191, inList: true },
+      {
+        name: 'backNumber',
+        label: 'Back Number',
+        kind: 'text',
+        max: 64,
+        inList: true,
+        dariStaging: true,
+      },
+      {
+        name: 'name',
+        label: 'Nama',
+        kind: 'text',
+        required: true,
+        max: 191,
+        inList: true,
+        dariStaging: true,
+      },
       {
         name: 'processType',
         label: 'Proses',
@@ -379,7 +432,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         inList: true,
         hint: 'SERIAL untuk part berbarcode satuan. LOT untuk raw material dan komponen beli yang datang per batch.',
       },
-      { name: 'uom', label: 'Satuan', kind: 'text', max: 16, hint: 'pcs, kg, liter, …' },
+      { name: 'uom', label: 'Satuan', kind: 'text', max: 16, dariStaging: true },
       {
         name: 'productionVersion',
         label: 'Production Version',
@@ -399,6 +452,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         hint:
           'Gudang tempat hasil produksi part ini masuk (WP80, FG80, …), sama di work center ' +
           'mana pun — padanan SLOC_TO di staging SAP. Kosong = pakai SLOC tujuan line.',
+        dariStaging: true,
       },
       {
         name: 'photoPath',
@@ -418,6 +472,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         numeric: true,
         inList: true,
         hint: 'Jumlah pcs per kanban standar. Bisa ditimpa per customer.',
+        dariStaging: true,
       },
       {
         name: 'standardStock',
@@ -439,9 +494,10 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
     description: 'Tujuan pengiriman barang jadi',
     searchFields: ['code', 'name'],
     defaultSort: 'code',
+    dariStaging: true,
     fields: [
-      { name: 'code', label: 'Kode', kind: 'text', required: true, max: 32, inList: true },
-      { name: 'name', label: 'Nama', kind: 'text', required: true, max: 128, inList: true },
+      kodeStaging,
+      namaStaging,
       { name: 'dock', label: 'Dock', kind: 'text', max: 32, inList: true },
       {
         name: 'directKanban',
@@ -494,6 +550,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
     description: 'Nomor part customer untuk tiap part AISIN — pembaca label kanban customer',
     searchFields: ['customerPartNumber', 'customerBackNumber'],
     defaultSort: 'customerPartNumber',
+    dariStaging: true,
     fields: [
       {
         name: 'customerId',
@@ -502,6 +559,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         refEntity: 'customers',
         required: true,
         inList: true,
+        dariStaging: true,
       },
       {
         name: 'customerPartNumber',
@@ -511,6 +569,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         max: 64,
         inList: true,
         hint: 'Seperti tertulis di label customer, mis. 5716A705HC atau 82081-74U00-WC3.',
+        dariStaging: true,
       },
       {
         name: 'partId',
@@ -519,8 +578,15 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         refEntity: 'parts',
         required: true,
         inList: true,
+        dariStaging: true,
       },
-      { name: 'customerBackNumber', label: 'Back No Customer', kind: 'text', max: 64, inList: true },
+      {
+        name: 'customerBackNumber',
+        label: 'Back No Customer',
+        kind: 'text',
+        max: 64,
+        inList: true,
+      },
       {
         name: 'qtyPerKanban',
         label: 'Isi per Kanban',
@@ -612,7 +678,14 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         inList: true,
         hint: 'Isi bila label punya seri. Seri membuat label yang sama tidak bisa dicatat dua kali.',
       },
-      { name: 'serialLength', label: 'Panjang Seri', kind: 'number', min: 0, numeric: true, inList: true },
+      {
+        name: 'serialLength',
+        label: 'Panjang Seri',
+        kind: 'number',
+        min: 0,
+        numeric: true,
+        inList: true,
+      },
       {
         name: 'sample',
         label: 'Contoh Label',
@@ -666,11 +739,8 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
     description: 'Pemasok material dan komponen',
     searchFields: ['code', 'name'],
     defaultSort: 'code',
-    fields: [
-      { name: 'code', label: 'Kode', kind: 'text', required: true, max: 32, inList: true },
-      { name: 'name', label: 'Nama', kind: 'text', required: true, max: 128, inList: true },
-      activeField,
-    ],
+    dariStaging: true,
+    fields: [kodeStaging, namaStaging, activeField],
   },
 
   machines: {
@@ -1020,7 +1090,14 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
           'HURUF BESAR, angka, dan garis bawah, mis. PACKING_ELC. ' +
           'Dipakai di jenis proses, role, NG, dan alamat /scan/proses/<kode>. Tidak bisa diubah setelah dipakai.',
       },
-      { name: 'label', label: 'Nama di Layar', kind: 'text', required: true, max: 64, inList: true },
+      {
+        name: 'label',
+        label: 'Nama di Layar',
+        kind: 'text',
+        required: true,
+        max: 64,
+        inList: true,
+      },
       {
         name: 'sortOrder',
         label: 'Urutan',

@@ -173,9 +173,16 @@ export default async function MasterEntityPage({ params, searchParams }: PagePro
         {/* Unduh template dan unggah Excel — di atas tabel, sebelum daftarnya,
             karena keduanya dipakai saat master masih kosong atau baru diisi
             massal. */}
-        <div className="mb-4">
-          <MasterImport entity={entity} label={def.label} />
-        </div>
+        {def.dariStaging ? (
+          <p className="mb-4 text-[13px] leading-snug text-ink-muted">
+            {def.label} ditarik dari SAP (staging), jadi tidak bisa ditambah atau diimpor di sini.
+            Kolom bertanda SAP hanya bisa diubah di SAP; kolom lain tetap bisa diubah.
+          </p>
+        ) : (
+          <div className="mb-4">
+            <MasterImport entity={entity} label={def.label} />
+          </div>
+        )}
 
         {/* Kendali penyaring menempel langsung di atas tabel: yang diubah di
             sini mengubah isi tabel, dan jaraknya ke tabel itu yang membuat

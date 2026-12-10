@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, AlertCircle, Check } from 'lucide-react';
-import { nadaTombol } from '@avicenna/contracts';
+import { HINT_STAGING, nadaTombol } from '@avicenna/contracts';
 import type { EntityDef, FieldDef, MasterEntity } from '@avicenna/contracts';
 
 import { saveMasterAction, type FormState } from '@/app/(app)/master/actions';
@@ -373,6 +373,12 @@ function Field({
     value === undefined ? Boolean(field.defaultValue) : Boolean(value),
   );
 
+  /* Kolom dari SAP: ditampilkan, tidak dikirim. Tanpa input bernama, nilai
+     lamanya tidak ikut PATCH — server juga menolak bila ada yang mencoba. */
+  if (field.dariStaging && !tambah) {
+    return <BacaSaja field={field} value={value} options={options} />;
+  }
+
   if (field.kind === 'image') {
     return (
       <BidangGambar
@@ -534,6 +540,40 @@ function Field({
       ) : field.hint ? (
         <p className="mt-1.5 text-[13px] leading-snug text-ink-muted">{field.hint}</p>
       ) : null}
+    </div>
+  );
+}
+
+function BacaSaja({
+  field,
+  value,
+  options,
+}: {
+  field: FieldDef;
+  value: unknown;
+  options: RefOption[];
+}) {
+  const kosong = value === undefined || value === null || value === '';
+  const teks = kosong
+    ? '—'
+    : field.kind === 'reference'
+      ? (options.find((o) => String(o.value) === String(value))?.label ?? String(value))
+      : field.kind === 'select'
+        ? (field.optionLabels?.[String(value)] ?? String(value))
+        : String(value);
+
+  return (
+    <div>
+      <p className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
+        {field.label}
+        <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+          SAP
+        </span>
+      </p>
+      <p className="flex h-11 items-center rounded-lg border border-dashed border-line px-4 text-[15px] text-ink-soft">
+        <span className="truncate">{teks}</span>
+      </p>
+      <p className="mt-1.5 text-[13px] leading-snug text-ink-muted">{HINT_STAGING}</p>
     </div>
   );
 }
