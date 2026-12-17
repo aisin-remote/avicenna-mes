@@ -45,19 +45,19 @@ export interface PartHanyaStaging extends Record<string, unknown> {
 /**
  * Part yang ada di TM_PARTS staging tetapi belum terdaftar di Avicenna.
  *
- * TM_PARTS tidak punya kolom pabrik; pabrik part diketahui dari
- * TM_PROCESS_PARTS. Tanpa baris proses, part tidak bisa ditarik dan dulu tidak
- * terlihat di layar sama sekali. Staging dipakai bersama AII, jadi part yang
- * prosesnya hanya di pabrik lain tidak ditampilkan.
+ * TM_PARTS tidak punya kolom pabrik; pabrik part diketahui dari proses, BOM,
+ * atau SLOC-nya. Tanpa itu part tidak bisa ditarik dan dulu tidak terlihat di
+ * layar sama sekali. Staging dipakai bersama AII, jadi part yang hanya ada di
+ * pabrik lain tidak ditampilkan.
  */
 export function partHanyaStaging(
   master: readonly Record<string, unknown>[],
-  proses: readonly { nomor: unknown; plant: unknown }[],
+  perPabrik: readonly { nomor: unknown; plant: unknown }[],
   nomorLokal: ReadonlySet<string>,
   pabrikKita: ReadonlySet<string>,
 ): PartHanyaStaging[] {
   const pabrikPart = new Map<string, boolean>();
-  for (const p of proses) {
+  for (const p of perPabrik) {
     const n = nomorPart(p.nomor);
     const milikKita = pabrikKita.has(teks(p.plant) ?? '');
     pabrikPart.set(n, milikKita || (pabrikPart.get(n) ?? false));
@@ -74,7 +74,7 @@ export function partHanyaStaging(
       backNumber: teks(m.back),
       uom: teks(m.uom)?.slice(0, 16) ?? null,
       qtyPerKanban: m.qty === null || m.qty === undefined ? null : Number(m.qty),
-      catatanStaging: milikKita ? 'Belum ditarik ke Avicenna' : 'Belum punya pabrik/proses di staging',
+      catatanStaging: milikKita ? 'Belum ditarik ke Avicenna' : 'Pabriknya belum ada di staging',
     });
   }
   return [...hasil.values()];

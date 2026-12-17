@@ -4,7 +4,7 @@ import { customerParts, customers, locations, parts, plants, suppliers } from '@
 import { InjectDb } from '../db/db.module';
 import { SettingService } from '../setting/setting.service';
 import { StagingDbService } from './staging-db.service';
-import { TABEL_BOM } from './staging-tables';
+import { KOMPONEN_BELI_DARI_SLOC, TABEL_BOM } from './staging-tables';
 import {
   BELUM_ADA,
   KOLOM_SAP,
@@ -81,7 +81,7 @@ export class MasterSapService {
     const hasil = new Map<number, PartSap>();
     if (kunci.length === 0) return hasil;
     const nomor = [...new Set(kunci.map((k) => k.partNumber))];
-    const [pabrik, master, proses, beli] = await Promise.all([
+    const [pabrik, master, proses, beli, beliSloc] = await Promise.all([
       this.db.select({ id: plants.id, sap: plants.sapCode }).from(plants),
       this.baca(
         'SELECT CHR_PART_NO AS nomor, CHR_PART_NAME AS nama, CHR_PART_UOM AS uom, ' +
@@ -102,6 +102,12 @@ export class MasterSapService {
         "REPLACE(LTRIM(RTRIM(CHR_PART_NO_COMP)), '-', '')",
         nomor,
       ),
+      // Komponen beli yang belum ada di BOM.
+      this.baca(
+        `SELECT s.CHR_PART_NO AS nomor, s.CHR_PLANT AS plant, s.CHR_SLOC AS sloc FROM ${KOMPONEN_BELI_DARI_SLOC} s`,
+        's.CHR_PART_NO',
+        nomor,
+      ),
     ]);
 
     const kodePabrik = new Map(pabrik.map((p) => [p.id, teks(p.sap)]));
@@ -115,10 +121,12 @@ export class MasterSapService {
       (b) => `${teks(b.sloc)?.[2]}00|${(teks(b.nomor) ?? '').replace(/-/g, '')}`,
     );
 
+    const slocTanpaBom = kelompok(beliSloc, (b) => `${teks(b.plant)}|${nomorPart(b.nomor)}`);
+
     for (const k of kunci) {
       const m = perNomor.get(k.partNumber);
       const cari = `${kodePabrik.get(k.plantId)}|${k.partNumber}`;
-      const barisSloc = slocBeli.get(cari) ?? slocProses.get(cari);
+      const barisSloc = slocBeli.get(cari) ?? slocProses.get(cari) ?? slocTanpaBom.get(cari);
       if (!m && !barisSloc) continue;
       const slocPerPv: SlocPv[] = (barisSloc ?? []).map((b) => ({
         pv: teks(b.pv),
@@ -140,7 +148,7 @@ export class MasterSapService {
 
   /** Part di staging yang belum terdaftar di Avicenna, hanya untuk dilihat. */
   async partBelumTerdaftar(): Promise<PartHanyaStaging[]> {
-    const [lokal, pabrik, master, proses] = await Promise.all([
+    const [lokal, pabrik, master, proses, beliSloc] = await Promise.all([
       this.db.select({ nomor: parts.partNumber }).from(parts),
       this.db.select({ sap: plants.sapCode }).from(plants),
       this.baca(
@@ -148,10 +156,13 @@ export class MasterSapService {
           'CHR_BACK_NO AS back, INT_QTY_PER_BOX AS qty FROM TM_PARTS',
       ),
       this.baca('SELECT DISTINCT CHR_PLANT AS plant, CHR_PART_NO AS nomor FROM TM_PROCESS_PARTS'),
+      this.baca(
+        `SELECT s.CHR_PLANT AS plant, s.CHR_PART_NO AS nomor FROM ${KOMPONEN_BELI_DARI_SLOC} s`,
+      ),
     ]);
     return partHanyaStaging(
       master,
-      proses as { nomor: unknown; plant: unknown }[],
+      [...proses, ...beliSloc] as { nomor: unknown; plant: unknown }[],
       new Set(lokal.map((l) => nomorPart(l.nomor))),
       new Set(pabrik.map((p) => teks(p.sap)).filter((s): s is string => s !== null)),
     );

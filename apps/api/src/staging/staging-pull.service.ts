@@ -728,6 +728,7 @@ export class StagingPullService {
         return this.upsertKode(suppliers, kunci, nilai, terhapus, uji);
       case 'PART':
       case 'PART_BELI':
+      case 'PART_BELI_SLOC':
         return this.upsertPart(
           kunci,
           nilai,

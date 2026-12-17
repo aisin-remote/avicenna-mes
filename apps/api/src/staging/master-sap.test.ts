@@ -64,7 +64,7 @@ const hanya = partHanyaStaging(
 assert.deepEqual(
   hanya.map((p) => [p.id, p.partNumber, p.name, p.backNumber, p.catatanStaging]),
   [
-    [-1, '42213013940', 'REGULATOR', 'GW08', 'Belum punya pabrik/proses di staging'],
+    [-1, '42213013940', 'REGULATOR', 'GW08', 'Pabriknya belum ada di staging'],
     [-2, 'BARU', 'BARU', null, 'Belum ditarik ke Avicenna'],
   ],
 );

@@ -619,7 +619,7 @@ export function typeTransUntuk(docType: string): string | null | undefined {
  * sebagian besar tidak punya padanan di sisi kita.
  */
 export interface SumberMaster {
-  entitas: 'PART' | 'PART_BELI' | 'CUSTOMER' | 'VENDOR' | 'CUSTOMER_PART';
+  entitas: 'PART' | 'PART_BELI' | 'PART_BELI_SLOC' | 'CUSTOMER' | 'VENDOR' | 'CUSTOMER_PART';
   /** Tabel utama. Dipakai untuk pesan galat dan sebagai FROM bila `dari` kosong. */
   tabel: string;
   /** FROM/JOIN khusus, bila sumbernya lebih dari satu tabel. */
@@ -678,6 +678,28 @@ export interface SumberMaster {
   /** Kolom penanda baris berubah, untuk tarik inkremental. Kosong = tarik penuh. */
   kolomPerubahan?: string;
 }
+
+/**
+ * Komponen beli yang belum ada di BOM, satu baris per (part, SLOC WH).
+ *
+ * TM_PARTS_SLOC mencatat part di SLOC mana saja — termasuk barang jadi yang
+ * kebetulan punya WH70 — jadi tipe materialnya harus ROH di TM_STOCK. Yang
+ * sudah punya BOM (PART_BELI) atau proses (PART) tetap milik sumber itu, supaya
+ * tidak lahir kembaran di pabrik lain.
+ */
+export const KOMPONEN_BELI_DARI_SLOC =
+  "(SELECT REPLACE(s.CHR_PART_NO, ' ', '') AS CHR_PART_NO, " +
+  "SUBSTRING(s.CHR_SLOC, 3, 1) + '00' AS CHR_PLANT, RTRIM(s.CHR_SLOC) AS CHR_SLOC, " +
+  "MIN(CASE WHEN LTRIM(RTRIM(ISNULL(s.CHR_FLAG_DELETE, ''))) = '' THEN 0 ELSE 1 END) " +
+  'AS INT_SEMUA_HAPUS, MAX(s.CHR_UPDATE_DATE) AS CHR_UBAH_TERAKHIR ' +
+  "FROM TM_PARTS_SLOC s WHERE s.CHR_SLOC LIKE 'WH[0-9]0' " +
+  "AND REPLACE(s.CHR_PART_NO, ' ', '') IN (SELECT REPLACE(CHR_PART_NO, ' ', '') FROM TM_STOCK " +
+  "WHERE CHR_MAT_TYPE = 'ROH' AND ISNULL(INT_FLAG_DELETE, 0) = 0) " +
+  "AND REPLACE(s.CHR_PART_NO, ' ', '') NOT IN " +
+  "(SELECT REPLACE(CHR_PART_NO, ' ', '') FROM TM_PROCESS_PARTS) " +
+  "AND REPLACE(s.CHR_PART_NO, ' ', '') NOT IN " +
+  `(SELECT REPLACE(LTRIM(RTRIM(CHR_PART_NO_COMP)), '-', '') FROM ${TABEL_BOM} WHERE CHR_SOURCE = 'F') ` +
+  "GROUP BY REPLACE(s.CHR_PART_NO, ' ', ''), s.CHR_SLOC)";
 
 /**
  * Master yang ditarik dari staging, BERURUTAN.
@@ -859,6 +881,38 @@ export const SUMBER_MASTER: SumberMaster[] = [
       uom: 'LEFT(COALESCE(p.CHR_PART_UOM, b.CHR_UOM), 16)',
       backNumber: 'p.CHR_BACK_NO',
       slocCode: 'b.CHR_SLOC',
+    },
+    bawaan: {
+      processType: 'RECEIVING',
+      partType: 'COMPONENT',
+      sourceType: 'PURCHASED',
+      trackingMode: 'LOT',
+    },
+  },
+  {
+    /*
+     * Komponen beli yang belum ada di BOM, dari TM_PARTS_SLOC. Satu part bisa
+     * ada di beberapa pabrik (WH70, WH80, WH90) dan menjadi satu baris per pabrik.
+     *
+     * INNER JOIN disengaja: part tanpa baris TM_PARTS tidak punya nama, jadi
+     * menunggu master datanya dilengkapi.
+     */
+    entitas: 'PART_BELI_SLOC',
+    tabel: 'TM_PARTS_SLOC',
+    dari:
+      `${KOMPONEN_BELI_DARI_SLOC} s ` +
+      "INNER JOIN TM_PARTS p ON REPLACE(p.CHR_PART_NO, ' ', '') = s.CHR_PART_NO",
+    kunci: 's.CHR_PART_NO',
+    kolomPlant: 's.CHR_PLANT',
+    flagHapus: "CASE WHEN s.INT_SEMUA_HAPUS = 1 THEN 'X' END",
+    kolomPerubahan: 's.CHR_UBAH_TERAKHIR',
+    kolom: {
+      plantCode: 's.CHR_PLANT',
+      partNumber: 's.CHR_PART_NO',
+      name: 'p.CHR_PART_NAME',
+      uom: 'LEFT(p.CHR_PART_UOM, 16)',
+      backNumber: 'p.CHR_BACK_NO',
+      slocCode: 's.CHR_SLOC',
     },
     bawaan: {
       processType: 'RECEIVING',
