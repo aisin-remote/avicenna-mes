@@ -14,7 +14,11 @@ import { cn } from '../ui/cn';
 import { urlFotoPart } from '@/lib/foto-part';
 import { useToast } from '../ui/toast';
 
-type Row = Record<string, unknown> & { id: number };
+type Row = Record<string, unknown> & {
+  id: number;
+  /** Terisi = baris hanya ada di staging SAP: tampil, tetapi tidak bisa diubah atau dihapus. */
+  catatanStaging?: string;
+};
 
 /**
  * Tabel data master beserta aksinya.
@@ -174,19 +178,30 @@ export function MasterTable({
                         f.numeric && 'tabular text-right',
                       )}
                     >
-                      {renderCell(
-                        f.name,
-                        row[f.name],
-                        f.kind,
-                        // Kolom referensi memakai peta id→label dari server;
-                        // kolom pilihan memakai label dari registry.
-                        f.kind === 'select' ? f.optionLabels : refLabels[f.name],
+                      {row.catatanStaging && row[f.name] === undefined ? (
+                        // Kolom milik Avicenna belum ada isinya; tanpa ini status
+                        // terbaca "Non-aktif", padahal part-nya belum terdaftar.
+                        <span className="text-ink-muted">—</span>
+                      ) : (
+                        renderCell(
+                          f.name,
+                          row[f.name],
+                          f.kind,
+                          // Kolom referensi memakai peta id→label dari server;
+                          // kolom pilihan memakai label dari registry.
+                          f.kind === 'select' ? f.optionLabels : refLabels[f.name],
+                        )
                       )}
+                      {row.catatanStaging && f.name === 'partNumber' ? (
+                        <span className="mt-1 block whitespace-nowrap text-[12px] font-medium text-warn">
+                          {row.catatanStaging}
+                        </span>
+                      ) : null}
                     </td>
                   ))}
                   <td className="border-b border-line px-5 py-3.5">
                     <div className="flex items-center justify-end gap-1.5">
-                      {confirmId === row.id ? (
+                      {row.catatanStaging ? null : confirmId === row.id ? (
                         <>
                           <span className="mr-1 text-[13px] text-ink-muted">Hapus?</span>
                           <button

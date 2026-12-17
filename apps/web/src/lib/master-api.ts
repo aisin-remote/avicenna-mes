@@ -18,7 +18,8 @@ import type { MasterEntity } from '@avicenna/contracts';
  */
 
 export interface MasterListResult {
-  data: Array<Record<string, unknown> & { id: number }>;
+  /** `catatanStaging` terisi = baris hanya ada di staging, tidak bisa diubah di sini. */
+  data: Array<Record<string, unknown> & { id: number; catatanStaging?: string }>;
   meta: { page: number; perPage: number; total: number; totalPages: number };
 }
 

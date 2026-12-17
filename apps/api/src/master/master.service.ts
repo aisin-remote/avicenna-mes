@@ -186,7 +186,15 @@ export class MasterService {
       .from(this.table(entity))
       .where(and(...this.filterConditions(entity, lokal)));
     const boleh = [...def.fields.map((f) => f.name), 'id'];
-    const { data, total } = susunDaftar(await this.masterSap.lengkapi(entity, rows), {
+    // Part yang hanya ada di staging tidak punya pabrik, line, atau status, jadi
+    // tidak mungkin cocok begitu salah satu kolom milik Avicenna disaring.
+    const [lengkap, belumTerdaftar] = await Promise.all([
+      this.masterSap.lengkapi(entity, rows),
+      entity === 'parts' && Object.keys(lokal).length === 0
+        ? this.masterSap.partBelumTerdaftar()
+        : [],
+    ]);
+    const { data, total } = susunDaftar<Record<string, unknown>>([...lengkap, ...belumTerdaftar], {
       q: params.q,
       kolomCari: def.searchFields,
       sama,

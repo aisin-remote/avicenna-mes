@@ -31,6 +31,55 @@ export const teks = (v: unknown): string | null => {
 /** Nomor part staging berspasi pengisi sebelum sufiks: "42310110220    LD0". */
 export const nomorPart = (v: unknown): string => String(v ?? '').replace(/ /g, '');
 
+export interface PartHanyaStaging extends Record<string, unknown> {
+  /** Negatif: baris ini tidak punya id di Avicenna, jadi tidak bisa dibuka atau diubah. */
+  id: number;
+  partNumber: string;
+  name: string;
+  backNumber: string | null;
+  uom: string | null;
+  qtyPerKanban: number | null;
+  catatanStaging: string;
+}
+
+/**
+ * Part yang ada di TM_PARTS staging tetapi belum terdaftar di Avicenna.
+ *
+ * TM_PARTS tidak punya kolom pabrik; pabrik part diketahui dari
+ * TM_PROCESS_PARTS. Tanpa baris proses, part tidak bisa ditarik dan dulu tidak
+ * terlihat di layar sama sekali. Staging dipakai bersama AII, jadi part yang
+ * prosesnya hanya di pabrik lain tidak ditampilkan.
+ */
+export function partHanyaStaging(
+  master: readonly Record<string, unknown>[],
+  proses: readonly { nomor: unknown; plant: unknown }[],
+  nomorLokal: ReadonlySet<string>,
+  pabrikKita: ReadonlySet<string>,
+): PartHanyaStaging[] {
+  const pabrikPart = new Map<string, boolean>();
+  for (const p of proses) {
+    const n = nomorPart(p.nomor);
+    const milikKita = pabrikKita.has(teks(p.plant) ?? '');
+    pabrikPart.set(n, milikKita || (pabrikPart.get(n) ?? false));
+  }
+  const hasil = new Map<string, PartHanyaStaging>();
+  for (const m of master) {
+    const n = nomorPart(m.nomor);
+    const milikKita = pabrikPart.get(n);
+    if (n === '' || nomorLokal.has(n) || hasil.has(n) || milikKita === false) continue;
+    hasil.set(n, {
+      id: -(hasil.size + 1),
+      partNumber: n,
+      name: teks(m.nama) ?? n,
+      backNumber: teks(m.back),
+      uom: teks(m.uom)?.slice(0, 16) ?? null,
+      qtyPerKanban: m.qty === null || m.qty === undefined ? null : Number(m.qty),
+      catatanStaging: milikKita ? 'Belum ditarik ke Avicenna' : 'Belum punya pabrik/proses di staging',
+    });
+  }
+  return [...hasil.values()];
+}
+
 export interface SlocPv {
   pv: string | null;
   workCenter: string | null;

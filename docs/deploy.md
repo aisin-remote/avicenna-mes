@@ -241,7 +241,8 @@ server berhari-hari gagal menjangkaunya (`GAGAL: fetch origin` di log). Deploy
 key-nya (read-only, SSH port 443) ada di sisi root. Untuk kembali:
 
 ```bash
-git -C /home/avicenna remote set-url origin github-avicenna:aisin-remote/avicenna-mes.git
+cd /home/avicenna     # git di server (1.8) belum mengenal `git -C`
+git remote set-url origin github-avicenna:aisin-remote/avicenna-mes.git
 ```
 
 Pastikan `main` di GitHub tidak tertinggal dari yang sudah dirilis.

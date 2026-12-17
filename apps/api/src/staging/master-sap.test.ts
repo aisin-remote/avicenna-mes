@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { getEntityDef } from '@avicenna/contracts';
-import { KOLOM_SAP, nomorPart, slocSepakat, susunDaftar, type EntitasSap } from './master-sap';
+import {
+  KOLOM_SAP,
+  nomorPart,
+  partHanyaStaging,
+  slocSepakat,
+  susunDaftar,
+  type EntitasSap,
+} from './master-sap';
 import { MasterSapService } from './master-sap.service';
 
 // Kolom SAP di sini harus sama dengan kolom terkunci di layar, dikurangi kuncinya.
@@ -36,6 +43,31 @@ assert.deepEqual(ids({ sama: { plantId: 2 } }), [3, 2]);
 assert.deepEqual(ids({ urut: 'qty' }), [2, 1, 3]);
 const hal2 = susunDaftar(rows, { ...dasar, page: 2, perPage: 2 });
 assert.deepEqual([hal2.data.length, hal2.total], [1, 3]);
+
+// Part yang hanya ada di staging: tampil dengan sebabnya, bukan hilang diam-diam.
+const hanya = partHanyaStaging(
+  [
+    { nomor: 'LOKAL   ', nama: 'sudah terdaftar' },
+    { nomor: '42213013940       ', nama: 'REGULATOR ', back: 'GW08  ', qty: 1 },
+    { nomor: '42213013940', nama: 'dobel' },
+    { nomor: 'BARU', nama: null },
+    { nomor: 'PUNYA-AII', nama: 'pabrik lain' },
+  ],
+  [
+    { nomor: 'BARU  ', plant: '600' },
+    { nomor: 'BARU', plant: '800 ' },
+    { nomor: 'PUNYA-AII', plant: '600' },
+  ],
+  new Set(['LOKAL']),
+  new Set(['700', '800', '900']),
+);
+assert.deepEqual(
+  hanya.map((p) => [p.id, p.partNumber, p.name, p.backNumber, p.catatanStaging]),
+  [
+    [-1, '42213013940', 'REGULATOR', 'GW08', 'Belum punya pabrik/proses di staging'],
+    [-2, 'BARU', 'BARU', null, 'Belum ditarik ke Avicenna'],
+  ],
+);
 
 // Staging mati: gagal dengan jelas, tidak kembali ke nilai lokal.
 void (async () => {

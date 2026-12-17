@@ -9,9 +9,11 @@ import {
   BELUM_ADA,
   KOLOM_SAP,
   nomorPart,
+  partHanyaStaging,
   slocSepakat,
   teks,
   type EntitasSap,
+  type PartHanyaStaging,
   type SlocPv,
 } from './master-sap';
 
@@ -134,6 +136,25 @@ export class MasterSapService {
       });
     }
     return hasil;
+  }
+
+  /** Part di staging yang belum terdaftar di Avicenna, hanya untuk dilihat. */
+  async partBelumTerdaftar(): Promise<PartHanyaStaging[]> {
+    const [lokal, pabrik, master, proses] = await Promise.all([
+      this.db.select({ nomor: parts.partNumber }).from(parts),
+      this.db.select({ sap: plants.sapCode }).from(plants),
+      this.baca(
+        'SELECT CHR_PART_NO AS nomor, CHR_PART_NAME AS nama, CHR_PART_UOM AS uom, ' +
+          'CHR_BACK_NO AS back, INT_QTY_PER_BOX AS qty FROM TM_PARTS',
+      ),
+      this.baca('SELECT DISTINCT CHR_PLANT AS plant, CHR_PART_NO AS nomor FROM TM_PROCESS_PARTS'),
+    ]);
+    return partHanyaStaging(
+      master,
+      proses as { nomor: unknown; plant: unknown }[],
+      new Set(lokal.map((l) => nomorPart(l.nomor))),
+      new Set(pabrik.map((p) => teks(p.sap)).filter((s): s is string => s !== null)),
+    );
   }
 
   /** Nama customer menurut kodenya. */
