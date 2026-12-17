@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { PreferencesProvider } from '@/components/shell/preferences-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import { PREFERENCES_COOKIE, parseStoredPreferences, htmlAttributes } from '@/lib/preferences';
@@ -10,10 +10,15 @@ import './globals.css';
  * Plus Jakarta Sans dipilih karena bentuk geometrisnya dekat dengan referensi
  * desain, x-height-nya tinggi (terbaca dari jarak jauh di lantai produksi),
  * dan angkanya jelas — penting untuk layar yang isinya kebanyakan angka.
+ *
+ * Berkasnya disimpan di repo, bukan diambil lewat next/font/google: build di
+ * server pernah gagal (17 Des 2026) karena font tidak terunduh dari Google.
+ * Satu berkas variabel ini mencakup semua ketebalan, huruf latin saja.
  */
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+const jakarta = localFont({
+  src: '../fonts/plus-jakarta-sans-latin.woff2',
+  weight: '200 800',
+  style: 'normal',
   variable: '--font-sans',
   display: 'swap',
 });

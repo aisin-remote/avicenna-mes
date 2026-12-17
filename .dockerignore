@@ -25,6 +25,10 @@ out
 .env.*
 !.env.production.example
 
+# Lembar trial berisi barcode dummy yang bisa di-scan. Hanya untuk laptop,
+# jangan sampai tersaji di server produksi.
+apps/web/public/trial
+
 # Bukan urusan runtime
 docs
 *.md

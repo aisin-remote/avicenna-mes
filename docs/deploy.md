@@ -5,7 +5,7 @@ Semua perintah dijalankan dari akar repo di server.
 
 Untuk **server yang benar-benar baru** (kosong, belum pernah menjalankan
 Avicenna), ikuti [`deploy-server-baru.md`](deploy-server-baru.md) lebih dulu —
-di sana ada urutan persiapan, deploy key, dan impor data. Dokumen ini menganggap
+di sana ada urutan persiapan, repo penampung, dan impor data. Dokumen ini menganggap
 server sudah terpasang.
 
 ## Bentuknya
@@ -140,25 +140,77 @@ gudang yang sama — tanpa galat apa pun.
 
 ## Rilis otomatis (CI/CD)
 
-Server tidak bisa dihubungi GitHub dari internet (IP privat), jadi arusnya
-dibalik: **server yang menjemput**. Cron root tiap 5 menit menjalankan
-`docker/auto-deploy.sh` — fetch `origin/main`, dan kalau HEAD tertinggal ia
-merge `--ff-only`, rebuild tumpukan aplikasi, lalu cek `/health/ready`.
-Jejaknya di `/var/log/avicenna-deploy.log` (rotasi mingguan).
+Kode dikirim **langsung dari laptop ke server**, tidak lewat GitHub:
+
+```
+laptop ──git push server main──▶ repo penampung ──cron──▶ /home/avicenna ──▶ build
+```
+
+| Bagian | Letak di 172.18.3.70 |
+|---|---|
+| Repo penampung (bare) | `/home/aiia/gitrepo/avicenna-next.git` |
+| Checkout yang di-build | `/home/avicenna`, `origin`-nya repo penampung di atas |
+
+`avicenna.git` di folder `gitrepo` yang sama adalah aplikasi Laravel **lama**.
+Jangan push ke sana.
+
+Cron root tiap 5 menit menjalankan `docker/auto-deploy.sh` — fetch
+`origin/main`, dan kalau HEAD tertinggal ia merge `--ff-only`, rebuild tumpukan
+aplikasi, lalu cek `/health/ready`. Jejaknya di
+`/var/log/avicenna-deploy.log` (rotasi mingguan).
 
 ```bash
 # /etc/cron.d atau crontab root:
 */5 * * * * flock -n /tmp/avicenna-deploy.lock /home/avicenna/docker/auto-deploy.sh >> /var/log/avicenna-deploy.log 2>&1
 ```
 
-Cara merilis: kerjakan di branch fitur → merge ke `main` → `git push
-origin main`. Dalam beberapa menit server menjemput sendiri (+ waktu build).
+### Menyiapkan laptop (sekali saja)
+
+Pasang key SSH (port **2244**, bukan 22), lalu daftarkan remote `server`:
+
+```bash
+ssh-copy-id -i ~/.ssh/<key>.pub -p 2244 aiia@172.18.3.70
+git remote add server ssh://aiia@172.18.3.70:2244/home/aiia/gitrepo/avicenna-next.git
+git ls-remote server          # harus menjawab tanpa meminta sandi
+```
+
+Kalau key-nya bukan nama bawaan (`id_ed25519`, `id_rsa`), tunjuk di
+`~/.ssh/config`:
+
+```
+Host 172.18.3.70
+  User aiia
+  Port 2244
+  IdentityFile ~/.ssh/<key>
+  IdentitiesOnly yes
+```
+
+### Merilis
+
+Kerjakan di branch fitur → merge ke `main` → push ke server:
+
+```bash
+git push server main          # INI yang merilis ke produksi
+git push origin main          # cadangan di GitHub, tidak merilis apa pun
+```
+
+Dalam ≤ 5 menit (+ waktu build) server membangunnya sendiri. Pantau sampai
+muncul `SELESAI OK`:
+
+```bash
+ssh -p 2244 aiia@172.18.3.70 'tail -f /var/log/avicenna-deploy.log'
+```
+
+Kalau ada orang lain yang push ke GitHub, jalankan `git pull origin main` dulu
+sebelum push ke server. Perubahan di GitHub tidak sampai ke server dengan
+sendirinya.
 
 Yang dijaga script, supaya tidak perlu diingat:
 
 - Hanya `main` yang memicu. Push ke branch lain diabaikan.
-- Hanya fast-forward yang diterima. Riwayat yang ditulis ulang membuat
-  deploy BERHENTI dan mencatat — tidak pernah `--force`.
+- Hanya fast-forward yang diterima. Repo penampung menolak push paksa dan
+  penghapusan branch; kalau riwayat tetap berbeda, deploy BERHENTI dan
+  mencatat — tidak pernah `--force`.
 - `flock` mencegah dua deploy tumpang tindih (build bisa lebih lama dari
   interval cron).
 - Tumpukan data, seed, dan `.env` tidak pernah disentuh.
@@ -169,14 +221,30 @@ Yang dijaga script, supaya tidak perlu diingat:
   mutakhir. Commit yang gagal dicatat di `/var/tmp/avicenna-deploy-gagal` dan
   dicoba ulang sejam sekali — cukup untuk menjemput gangguan sesaat (jaringan
   kantor putus saat `pnpm install`), tidak cukup untuk membuat server sibuk
-  membangun kegagalan yang sama sepanjang hari.
+  membangun kegagalan yang sama sepanjang hari. Tidak mau menunggu sejam:
+  `sudo rm /var/tmp/avicenna-deploy-gagal`. Commit baru langsung diproses.
 - Setelah deploy berhasil, `docker image prune -f` membuang image tanpa tag
   dari rilis sebelumnya. Tanpa itu disk server habis dalam hitungan bulan, dan
   yang pertama berhenti menulis adalah Postgres.
 
-Akses GitHub server memakai deploy key read-only lewat SSH port 443
-(`ssh.github.com`) — port 22 keluar diblokir firewall kantor. Kalau fetch
-gagal, yang pertama dicek adalah konektivitas itu, bukan key-nya.
+### Yang masih butuh internet
+
+Pengambilan kode tidak lagi, tetapi build masih: paket npm (lihat
+[Jaringan kantor](#jaringan-kantor)) dan image dasar Docker. Font tidak —
+berkasnya ada di `apps/web/src/fonts`. Jangan kembali ke `next/font/google`:
+build pernah gagal karena server tidak berhasil mengunduh font dari Google.
+
+### Kembali mengambil dari GitHub
+
+Sampai 17 Desember 2026 server mengambil dari GitHub. Alur itu diganti karena
+server berhari-hari gagal menjangkaunya (`GAGAL: fetch origin` di log). Deploy
+key-nya (read-only, SSH port 443) ada di sisi root. Untuk kembali:
+
+```bash
+git -C /home/avicenna remote set-url origin github-avicenna:aisin-remote/avicenna-mes.git
+```
+
+Pastikan `main` di GitHub tidak tertinggal dari yang sudah dirilis.
 
 ## Untuk pemasangan yang sudah berjalan
 

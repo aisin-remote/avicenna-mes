@@ -81,11 +81,12 @@ WORKDIR /app
 # terbuka karena dirender di server, tetapi seluruh CSS dan JS-nya 404 — layar
 # tampil tanpa gaya dan tanpa satu pun tombol yang berfungsi.
 #
-# apps/web/public sengaja TIDAK disalin: folder itu memang belum ada. COPY atas
-# folder yang tidak ada menggagalkan build; tambahkan barisnya kalau nanti ada
-# berkas statis (favicon, logo) yang disajikan apa adanya.
+#   public      logo dan suara scan; sama seperti static, tidak ikut standalone.
+#               Tanpa ini operator tidak mendengar suara OK/NG dan tidak ada
+#               galat apa pun selain 404 di browser.
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
 
 USER node
 EXPOSE 3000

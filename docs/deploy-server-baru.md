@@ -33,12 +33,11 @@ Cetak ini dulu, centang sebelum menyentuh server.
 - [ ] RAM diketahui → menentukan `POSTGRES_SHARED_BUFFERS` (patokan: ¼ RAM)
 - [ ] User pemilik repo + akses `sudo`
 - [ ] Port 3000 (atau 80/443) terbuka dari jaringan pabrik
-- [ ] Port 22/2244 untuk SSH admin terbuka dari jaringanmu
+- [ ] Port 22/2244 untuk SSH terbuka dari laptop yang merilis — kode dikirim
+      lewat sini
 
 **Jaringan keluar dari server**
 
-- [ ] Bisa mencapai GitHub lewat **SSH port 443** (`ssh.github.com:443`) —
-      port 22 keluar biasanya diblokir
 - [ ] Bisa mencapai registry npm pengganti (`.npmrc` memakai
       `registry.npmmirror.com`; `registry.npmjs.org` diblokir proxy kantor)
 - [ ] Kalau memakai database bersama: port 5432 ke host itu terbuka
@@ -47,7 +46,7 @@ Cetak ini dulu, centang sebelum menyentuh server.
 
 - [ ] `JWT_SECRET` baru — `openssl rand -base64 48`
 - [ ] Sandi Postgres baru (hindari karakter `@ : / ? #`, atau URL-encode)
-- [ ] Deploy key GitHub **read-only** untuk server ini
+- [ ] Key SSH laptop yang akan dipakai untuk push ke server ini
 
 ---
 
@@ -79,55 +78,50 @@ dipakai cron deploy.
 
 ---
 
-## 2. Akses GitHub dari server
+## 2. Repo penampung dan push dari laptop
 
-Server di jaringan privat tidak bisa dihubungi GitHub, jadi arahnya dibalik:
-server yang menjemput. Pakai **deploy key read-only** — jangan akun pribadi.
+Kode dikirim langsung dari laptop ke server. Server tidak perlu akses ke
+GitHub. Contoh di bawah memakai `aiia` sebagai user SSH dan port 2244, seperti
+di 172.18.3.70 — sesuaikan dengan server baru.
 
-Di server, sebagai user yang akan menjalankan `git fetch` (di sini `root`,
-karena cron deploy berjalan sebagai root):
-
-```bash
-sudo mkdir -p /root/.ssh && sudo chmod 700 /root/.ssh
-sudo ssh-keygen -t ed25519 -N '' -f /root/.ssh/github_avicenna -C "avicenna@$(hostname)"
-sudo cat /root/.ssh/github_avicenna.pub
-```
-
-Tempel public key itu di GitHub → repo → **Settings → Deploy keys → Add**,
-centang **read-only** (jangan allow write — server tidak perlu push).
-
-Lalu arahkan ke port 443:
+**Di server**, sebagai user SSH itu (tanpa `sudo`):
 
 ```bash
-sudo tee /root/.ssh/config >/dev/null <<'EOF'
-Host github-avicenna
-  HostName ssh.github.com
-  Port 443
-  User git
-  IdentityFile /root/.ssh/github_avicenna
-  StrictHostKeyChecking accept-new
-EOF
-sudo chmod 600 /root/.ssh/config
+mkdir -p ~/gitrepo
+git init --bare --shared=group ~/gitrepo/avicenna-next.git
+cd ~/gitrepo/avicenna-next.git
+git symbolic-ref HEAD refs/heads/main
+git config receive.denyNonFastForwards true
+git config receive.denyDeletes true
 ```
 
-Uji sebelum lanjut — ini yang paling sering gagal dan pesannya menyesatkan:
+Baris `symbolic-ref` wajib: git lama menunjuk `master`, dan clone di langkah 3
+akan menghasilkan folder kosong.
+
+**Di laptop**, dari repo Avicenna:
 
 ```bash
-sudo ssh -T github-avicenna
-# harapan: "Hi <repo>! You've successfully authenticated, but GitHub does not provide shell access."
+ssh-copy-id -i ~/.ssh/<key>.pub -p 2244 aiia@<server-baru>
+git remote add server-baru ssh://aiia@<server-baru>:2244/home/aiia/gitrepo/avicenna-next.git
+git push server-baru main
+git ls-remote server-baru        # harapan: satu baris refs/heads/main
 ```
+
+Nama remote `server` sudah dipakai untuk 172.18.3.70. Pakai nama lain supaya
+rilis tidak terkirim ke server yang salah.
 
 ---
 
 ## 3. Clone repo
 
-Clone sebagai **root** (deploy key ada di `/root/.ssh`), lalu serahkan repo ke
-user aplikasi. Dua langkah ini sering terlewat dan gejalanya membingungkan:
-`git` menolak repo yang pemiliknya beda dengan user yang menjalankannya
-(`dubious ownership`).
+Clone sebagai **root** (folder home user SSH biasanya tertutup bagi user lain),
+lalu serahkan repo ke user aplikasi. Langkah kedua sering terlewat dan
+gejalanya membingungkan: git yang lebih baru menolak repo yang pemiliknya beda
+dengan user yang menjalankannya (`dubious ownership`).
 
 ```bash
-sudo git clone git@github-avicenna:aisin-remote/avicenna-mes.git /home/avicenna
+sudo git config --global --add safe.directory /home/aiia/gitrepo/avicenna-next.git
+sudo git clone /home/aiia/gitrepo/avicenna-next.git /home/avicenna
 sudo chown -R avicenna:avicenna /home/avicenna
 
 # daftarkan sebagai repo tepercaya untuk KEDUA user
@@ -139,11 +133,9 @@ sudo -u avicenna git -C /home/avicenna log -1 --oneline
 sudo -u avicenna git -C /home/avicenna rev-parse --abbrev-ref HEAD   # harus main
 ```
 
-Kalau ingin seluruhnya berjalan sebagai `avicenna` tanpa root (lebih rapi),
-buat deploy key terpisah untuk user itu dan cron-nya dipasang lewat
-`crontab -u avicenna`. Jangan mencampur: key milik satu user, clone dijalankan
-user lain — itu sumber kegagalan `Permission denied (publickey)` yang
-menyesatkan.
+`git clone` menolak tujuan yang sudah berisi. Kalau `useradd` di langkah 1
+sudah mengisi `/home/avicenna` dengan berkas bawaan (`.bashrc` dan lainnya),
+clone ke folder sementara lalu pindahkan isinya, termasuk `.git`.
 
 ---
 
@@ -279,8 +271,10 @@ sudo tee /etc/logrotate.d/avicenna-deploy >/dev/null <<'EOF'
 EOF
 ```
 
-Cara merilis: kerja di branch fitur → merge ke `main` → `git push origin main`.
-Dalam ≤ 5 menit (+ waktu build) server menjemput sendiri.
+Cara merilis: kerja di branch fitur → merge ke `main` → push dari laptop ke
+remote server ini (`git push server-baru main`). Dalam ≤ 5 menit (+ waktu build)
+server membangunnya sendiri. Push ke GitHub (`origin`) hanya cadangan dan tidak
+merilis apa pun.
 
 **Aturan yang tidak boleh dilanggar:** jangan pernah menyunting berkas yang
 dilacak git di server. `auto-deploy.sh` memakai `git merge --ff-only`; satu
@@ -293,7 +287,7 @@ Yang dijaga script (tidak perlu diingat, tapi perlu diketahui saat debug):
 | Kejadian | Perilaku |
 |---|---|
 | Push ke branch selain `main` | diabaikan |
-| Riwayat ditulis ulang (`force push`) | deploy berhenti, tidak memaksa |
+| Riwayat ditulis ulang (`force push`) | ditolak repo penampung; kalau tetap berbeda, deploy berhenti |
 | Build gagal | HEAD dikembalikan ke commit sebelumnya, dicatat di `/var/tmp/avicenna-deploy-gagal`, dicoba ulang 1 jam sekali |
 | Dua deploy bersamaan | dicegah `flock` |
 | `.env`, database, seed | tidak pernah disentuh |
@@ -500,6 +494,7 @@ Bukan teori — masing-masing pernah membuat server berhenti:
 | `EPERM: operation not permitted, write` saat `pnpm install` | image alpine + kernel 3.10 (seccomp lama) | Semua image Node memakai `-slim`, Postgres `bullseye` |
 | Build gagal di baris pertama, `Error when performing the request` | `registry.npmjs.org` diblokir proxy | `.npmrc` + `COREPACK_NPM_REGISTRY` (sudah di Dockerfile) |
 | `git fetch` jalan tapi deploy tidak pernah terpicu | `git fetch origin main` tidak memajukan `origin/main` di git lama | Script memakai `git fetch origin` tanpa refspec (sudah) |
+| Build web gagal di `next/font/google` | server tidak berhasil mengunduh font dari Google | Font disimpan di `apps/web/src/fonts` dan dipasang lewat `next/font/local` (sudah) |
 | Deploy berhenti `bukan fast-forward` | ada berkas terlacak yang disunting di server | Jangan edit di server; perbaiki lewat repo |
 | API menolak menyala: `skema database tidak cocok` | migrasi belum jalan, **atau** database lebih baru dari kode | Samakan arah rilis: kode dan migrasi naik bersamaan |
 | Foto gagal diunggah, `EACCES` | volume `avicenna-foto` milik root, API jalan sebagai `node` | `docker run --rm -v avicenna-foto:/data/foto busybox chown -R 1000:1000 /data/foto` |
@@ -516,14 +511,16 @@ Bukan teori — masing-masing pernah membuat server berhenti:
 useradd -m avicenna && usermod -aG wheel avicenna
 # pasang docker + compose v2
 
-# akses github (root)
-ssh-keygen -t ed25519 -N '' -f /root/.ssh/github_avicenna
-# tempel .pub ke GitHub sebagai deploy key read-only
-printf 'Host github-avicenna\n  HostName ssh.github.com\n  Port 443\n  User git\n  IdentityFile /root/.ssh/github_avicenna\n' > /root/.ssh/config
-ssh -T github-avicenna
+# repo penampung (sebagai user SSH, mis. aiia)
+git init --bare --shared=group ~/gitrepo/avicenna-next.git
+git --git-dir="$HOME/gitrepo/avicenna-next.git" symbolic-ref HEAD refs/heads/main
+git --git-dir="$HOME/gitrepo/avicenna-next.git" config receive.denyNonFastForwards true
+git --git-dir="$HOME/gitrepo/avicenna-next.git" config receive.denyDeletes true
+# di LAPTOP: git remote add server-baru ssh://... && git push server-baru main
 
-# repo
-git clone git@github-avicenna:aisin-remote/avicenna-mes.git /home/avicenna
+# checkout (root)
+git config --global --add safe.directory /home/aiia/gitrepo/avicenna-next.git
+git clone /home/aiia/gitrepo/avicenna-next.git /home/avicenna
 chown -R avicenna:avicenna /home/avicenna
 git config --global --add safe.directory /home/avicenna
 sudo -u avicenna git config --global --add safe.directory /home/avicenna
