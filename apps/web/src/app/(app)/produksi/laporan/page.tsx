@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
 import { ClipboardList, Download, TriangleAlert } from 'lucide-react';
-import type { LaporanProduksi } from '@avicenna/contracts';
-import { laporanProduksi } from '@/lib/laporan-api';
+import type { DaftarDiam, LaporanProduksi } from '@avicenna/contracts';
+import { daftarDiam, laporanProduksi } from '@/lib/laporan-api';
+import { DiamTanpaCatatanCard } from '@/components/laporan/diam-tanpa-catatan';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardHeader } from '@/components/ui/card';
 
@@ -26,6 +27,13 @@ export default async function LaporanProduksiPage({
   } catch (e) {
     galat = e instanceof Error ? e.message : 'Laporan tidak bisa dihitung';
   }
+
+  // Gagal memuat daftar diam tidak boleh menutup laporannya.
+  const diam: DaftarDiam | null = lap?.plant
+    ? await daftarDiam({ plant: lap.plant.code, dari: lap.dari, sampai: lap.sampai }).catch(
+        () => null,
+      )
+    : null;
 
   const unduh = new URLSearchParams();
   if (lap?.plant) unduh.set('plant', lap.plant.code);
@@ -104,6 +112,8 @@ export default async function LaporanProduksiPage({
           ) : null}
         </form>
       </Card>
+
+      {diam && diam.data.length > 0 ? <DiamTanpaCatatanCard daftar={diam} /> : null}
 
       {galat || lap?.pesan ? (
         <Card className="flex items-start gap-2 px-6 py-5 text-[14px] text-ink-soft">
@@ -185,6 +195,9 @@ export default async function LaporanProduksiPage({
                         <td className="tabular px-3 py-2 text-right">{b.rol}</td>
                         <td className="tabular px-3 py-2 text-right">
                           {b.cycleTime ?? <span className="text-warn">kosong</span>}
+                          {b.cycleTime !== null && b.ctPerShot ? (
+                            <span className="text-ink-muted"> /shot</span>
+                          ) : null}
                         </td>
                         <td className="tabular px-3 py-2 text-right">{b.menitDihasilkan ?? '—'}</td>
                         <td className="px-3 py-2" />

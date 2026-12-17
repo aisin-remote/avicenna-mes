@@ -113,6 +113,21 @@ export const PENGATURAN: DefinisiPengaturan[] = [
     berlaku: 'seketika',
   },
   {
+    key: 'MASTER_BACA_STAGING',
+    label: 'Baca master SAP langsung dari staging',
+    deskripsi:
+      'Layar master Part, Customer, Supplier, dan Part Customer menampilkan isi staging saat itu ' +
+      'juga, bukan salinan di Avicenna. Scan, stok, delivery, dan laporan belum ikut.',
+    jenis: 'boolean',
+    env: 'MASTER_BACA_STAGING',
+    bawaan: false,
+    grup: 'SAP',
+    berlaku: 'seketika',
+    peringatan:
+      'Selama menyala, keempat layar itu tidak bisa dibuka bila staging tidak terjangkau, dan data ' +
+      'yang belum ada di staging tampil sebagai "(belum ada di staging)".',
+  },
+  {
     key: 'SAP_SIMULATION_ENABLED',
     label: 'Simulasi balasan SAP',
     deskripsi:

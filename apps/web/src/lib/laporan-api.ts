@@ -1,5 +1,5 @@
 import 'server-only';
-import type { DashboardEfisiensi, LaporanProduksi } from '@avicenna/contracts';
+import type { DaftarDiam, DashboardEfisiensi, LaporanProduksi } from '@avicenna/contracts';
 import { apiFetch } from './api';
 
 function qs(p: Record<string, string | undefined>): string {
@@ -24,4 +24,12 @@ export function laporanProduksi(p: {
   sampai?: string;
 }): Promise<LaporanProduksi> {
   return apiFetch<LaporanProduksi>(`/laporan/produksi${qs(p)}`);
+}
+
+export function daftarDiam(p: {
+  plant?: string;
+  dari?: string;
+  sampai?: string;
+}): Promise<DaftarDiam> {
+  return apiFetch<DaftarDiam>(`/laporan/diam${qs(p)}`);
 }

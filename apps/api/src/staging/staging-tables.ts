@@ -224,6 +224,17 @@ export const PRODUCTION_RESULT = {
   },
 } as const;
 
+/**
+ * Kolom net time produksi (menit) di TT_PRODUCTION_RESULT.
+ *
+ * KOSONG sampai tim SAP menentukan kolomnya (Handika, 15 Des 2026): staging
+ * sekarang tidak punya kolom durasi, dan function module hasil produksi hanya
+ * membaca lima field. Selama kosong, net time tetap dihitung dan disimpan di
+ * payload outbox (`grupStaging.waktu`), hanya tidak ditulis ke staging.
+ * Begitu diisi, preflight ikut memeriksa kolomnya ada.
+ */
+export const KOLOM_WAKTU_PRODUKSI = env('STAGING_COL_PRODUCTION_MINUTES', '');
+
 /** Penerimaan barang → TT_PURCHASE_RECEIPT_H / _L. */
 export const PURCHASE_RECEIPT = {
   kepala: env('STAGING_TABLE_PR_H', 'TT_PURCHASE_RECEIPT_H'),

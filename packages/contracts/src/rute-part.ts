@@ -35,7 +35,7 @@ export interface BarisRutePart {
   sapTransferEnabled: boolean;
   sapTransferMovementType: string | null;
   requirePairing: boolean;
-  /** Cycle time, detik per pcs. Kosong = efisiensi tidak dihitung. */
+  /** Cycle time, detik per pcs (line mold: per shot). Kosong = efisiensi tidak dihitung. */
   cycleTime: number | null;
   sapProductionEnabled: boolean;
   isPrimary: boolean;

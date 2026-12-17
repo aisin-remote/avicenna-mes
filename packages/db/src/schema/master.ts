@@ -487,7 +487,8 @@ export const partProcesses = masterSchema.table(
     /** Kartu harus melewati stasiun belanja sebelum boleh discan di sini. */
     requirePairing: boolean('FLG_REQUIRE_PAIRING').notNull().default(false),
     /**
-     * Cycle time part ini di work center ini, detik per pcs.
+     * Cycle time part ini di work center ini, detik per pcs. Line mold: detik
+     * per SHOT, tidak dibagi cavity (Handika, 16 Des 2026).
      *
      * Dasar efisiensi: OK × cycle time ÷ waktu kerja bersih (jam kerja dikurangi
      * istirahat). Di rute, bukan di part: part yang sama bisa jalan di dua line

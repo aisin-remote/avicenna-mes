@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { StagingDbService } from './staging-db.service';
 import { StagingSchemaService } from './staging-schema.service';
 import { StagingPushService } from './staging-push.service';
+import { MasterSapService } from './master-sap.service';
 import { StagingPullService } from './staging-pull.service';
 import { StagingController } from './staging.controller';
 import { DeliveryGiService } from './delivery-gi.service';
+import { WaktuProduksiService } from './waktu-produksi.service';
 
 /**
  * Database jembatan antara Avicenna dan SAP.
@@ -21,7 +23,15 @@ import { DeliveryGiService } from './delivery-gi.service';
  */
 @Module({
   controllers: [StagingController],
-  providers: [StagingDbService, StagingSchemaService, StagingPushService, StagingPullService, DeliveryGiService],
-  exports: [StagingDbService, StagingSchemaService, StagingPushService, StagingPullService, DeliveryGiService],
+  providers: [
+    StagingDbService,
+    StagingSchemaService,
+    StagingPushService,
+    StagingPullService,
+    MasterSapService,
+    DeliveryGiService,
+    WaktuProduksiService,
+  ],
+  exports: [MasterSapService, StagingDbService, StagingSchemaService, StagingPushService, StagingPullService, DeliveryGiService],
 })
 export class StagingModule {}

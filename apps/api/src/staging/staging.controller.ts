@@ -2,6 +2,7 @@ import { BadRequestException, Controller, Get, Post, Query } from '@nestjs/commo
 import { StagingDbService } from './staging-db.service';
 import { StagingSchemaService } from './staging-schema.service';
 import { StagingPushService } from './staging-push.service';
+import { MasterSapService } from './master-sap.service';
 import { StagingPullService } from './staging-pull.service';
 import { GOODS_MOVEMENT, FLAG } from './staging-tables';
 
@@ -19,6 +20,7 @@ export class StagingController {
     private readonly skema: StagingSchemaService,
     private readonly push: StagingPushService,
     private readonly pull: StagingPullService,
+    private readonly masterSap: MasterSapService,
   ) {}
 
   /**
@@ -102,6 +104,12 @@ export class StagingController {
   @Post('pull')
   tarik(@Query('uji') uji?: string) {
     return this.pull.tarikSemua(uji !== 'false');
+  }
+
+  /** Beda master staging dengan salinan lokal — syarat membaca langsung adalah nol. */
+  @Get('master-selisih')
+  selisihMaster() {
+    return this.masterSap.selisih();
   }
 
   /** Menarik delivery untuk hari operasional terpilih. Bawaannya uji coba. */

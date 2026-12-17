@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { StagingDbService } from './staging-db.service';
-import { GOODS_MOVEMENT, PRODUCTION_RESULT, SUMBER_MASTER } from './staging-tables';
+import { GOODS_MOVEMENT, KOLOM_WAKTU_PRODUKSI, PRODUCTION_RESULT, SUMBER_MASTER } from './staging-tables';
 import { kolomKepala, kolomBaris } from './field-map';
 
 export interface KolomStaging {
@@ -146,7 +146,10 @@ export class StagingSchemaService {
     const kolom = await this.kolomDari(tabel);
     const tabelDitemukan = kolom.length > 0;
     const ada = new Set(kolom.map((k) => k.nama.toUpperCase()));
-    const diperlukan = Object.values(PRODUCTION_RESULT.kolom);
+    const diperlukan: string[] = [
+      ...Object.values(PRODUCTION_RESULT.kolom),
+      ...(KOLOM_WAKTU_PRODUKSI ? [KOLOM_WAKTU_PRODUKSI] : []),
+    ];
     const kolomHilang = diperlukan.filter((k) => !ada.has(k.toUpperCase())).map((k) => `${tabel}.${k}`);
     const indeks = tabelDitemukan ? await this.indeksDari(tabel) : [];
     const nomor = PRODUCTION_RESULT.kolom.nomor.toUpperCase();

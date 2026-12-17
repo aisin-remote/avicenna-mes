@@ -1356,7 +1356,7 @@ export const ENTITY_DEFS: Record<MasterEntity, EntityDef> = {
         min: 0,
         numeric: true,
         inList: true,
-        hint: 'Detik per pcs di work center ini — dasar efisiensi. Kosong = efisiensi tidak dihitung.',
+        hint: 'Detik per pcs di work center ini. Line mold: detik per SHOT, jangan dibagi cavity. Kosong = efisiensi dan pengaman line diam tidak dihitung.',
       },
       {
         name: 'processType',

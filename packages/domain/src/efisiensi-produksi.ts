@@ -12,6 +12,10 @@ import {
  *     efisiensi = Σ(OK × cycle time) ÷ waktu kerja bersih
  *     waktu kerja bersih = jam shift − istirahat terjadwal
  *
+ * Cycle time line mold diisi per SHOT (Handika, 16 Des 2026), sedangkan OK
+ * dihitung per part. Satu shot menghasilkan semua part di mold itu, jadi detik
+ * tiap pcs = cycle time ÷ pcs per shot seluruh part — lihat `detikDihasilkan`.
+ *
  * Berhenti (dandori, trouble, menunggu material) TIDAK dipotong: ia memang
  * menurunkan efisiensi, dan loss time-nya ditampilkan terpisah per alasan.
  * Sengaja berbeda dari `hitungEfisiensi` (yang memotong semua berhenti) —
@@ -140,6 +144,21 @@ export function jamShift(jendela: Jendela): JamShift[] {
     hasil.push({ ke, label: `${dua(dari.getHours())}:${dua(dari.getMinutes())}`, dari, sampai });
   }
   return hasil;
+}
+
+/**
+ * Pcs sekali shot dari SEMUA part di satu mold.
+ *
+ * Tiap part paling sedikit satu pcs per shot, jadi cavity yang belum diisi
+ * (default 1) pada mold berisi 4 part dibaca 4.
+ */
+export function pcsPerShotMold(cavity: number, jumlahPart: number): number {
+  return Math.max(1, cavity, jumlahPart);
+}
+
+/** Detik produksi yang diwakili `ok` pcs. `pcsPerShot` = 1 untuk cycle time per pcs. */
+export function detikDihasilkan(ok: number, cycleTimeDetik: number, pcsPerShot = 1): number {
+  return (ok * cycleTimeDetik) / pcsPerShot;
 }
 
 /** Persen efisiensi, atau null bila belum ada waktu kerja atau cycle time. */

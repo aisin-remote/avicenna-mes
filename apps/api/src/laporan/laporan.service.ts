@@ -1,33 +1,46 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   and,
   asc,
+  desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
   isNull,
+  like,
   lt,
+  lte,
   or,
   sql,
   type Database,
 } from '@avicenna/db';
 import {
+  dandori,
   lineStops,
   lines,
+  menus,
   ngRecords,
   partProcesses,
   parts,
   plants,
+  roleMenus,
   scanEvents,
+  stopReasons,
+  toolingParts,
+  toolings,
+  users,
   workBreaks,
   workTimes,
 } from '@avicenna/db';
 import {
+  detikDihasilkan,
   istirahatNyata,
   jamShift,
   jendelaShift,
   menitBersih,
+  pcsPerShotMold,
   persenEfisiensi,
   persenNg,
   shiftPada,
@@ -36,8 +49,11 @@ import {
   type Jendela,
   type JamShift,
 } from '@avicenna/domain';
+import { CATATAN_DIAM } from '@avicenna/contracts';
 import type {
+  AlasanDiamInput,
   BarisLaporanProduksi,
+  DaftarDiam,
   DashboardEfisiensi,
   EfisiensiJam,
   EfisiensiLini,
@@ -45,6 +61,7 @@ import type {
   RingkasLaporanProduksi,
   ShiftPilihan,
 } from '@avicenna/contracts';
+import type { Principal } from '../auth/auth.types';
 import { InjectDb } from '../db/db.module';
 import { ProcessTypeService } from '../master/process-type.service';
 
@@ -75,7 +92,10 @@ interface HitungLini {
   /** per ember jam: ok, detik dihasilkan, ok tanpa CT */
   jam: { ok: number; detik: number; tanpaCt: number; menit: number }[];
   /** per part */
-  part: Map<number, { ok: number; ril: number; rol: number; ct: number | null }>;
+  part: Map<
+    number,
+    { ok: number; ril: number; rol: number; ct: number | null; perShot: boolean; detik: number }
+  >;
 }
 
 const bulat = (n: number | null, d = 1) => (n === null ? null : Math.round(n * 10 ** d) / 10 ** d);
@@ -84,7 +104,8 @@ const bulat = (n: number | null, d = 1) => (n === null ? null : Math.round(n * 1
  * Dashboard efisiensi dan laporan produksi.
  *
  * Satu hitungan inti per (pabrik, tanggal, shift) dipakai keduanya, supaya
- * angka di dashboard dan di laporan tidak pernah berbeda. Hanya membaca.
+ * angka di dashboard dan di laporan tidak pernah berbeda. Satu-satunya yang
+ * ditulis di sini: alasan leader untuk line yang diam tanpa catatan.
  */
 @Injectable()
 export class LaporanService {
@@ -287,7 +308,8 @@ export class LaporanService {
               ril: p.ril,
               rol: p.rol,
               cycleTime: p.ct,
-              menitDihasilkan: p.ct === null ? null : bulat((p.ok * p.ct) / 60),
+              ctPerShot: p.perShot,
+              menitDihasilkan: p.ct === null ? null : bulat(p.detik / 60),
             };
           });
           ringkas.push({
@@ -310,6 +332,125 @@ export class LaporanService {
       }
     }
     return { ...dasar, ringkas, pesan: null };
+  }
+
+  // ── Diam tanpa catatan ─────────────────────────────────────────────────────
+
+  /**
+   * Selang line diam yang ditemukan pengaman cycle time (WaktuProduksiService),
+   * yang belum beralasan lebih dulu.
+   */
+  async daftarDiam(q: { plant?: string; dari?: string; sampai?: string }): Promise<DaftarDiam> {
+    const { plant } = await this.pabrik(q.plant);
+    if (!plant) return { data: [], belumDiisi: 0 };
+    const hariIni = tanggalMulaiShift(new Date(), { startTime: '00:00', endTime: '23:59' });
+    const dari = q.dari && TANGGAL.test(q.dari) ? q.dari : hariIni;
+    const sampai = q.sampai && TANGGAL.test(q.sampai) ? q.sampai : dari;
+    const rows = await this.db
+      .select({
+        id: lineStops.id,
+        lineId: lineStops.lineId,
+        tanggal: lineStops.productionDate,
+        lineCode: lines.code,
+        lineName: lines.name,
+        partNumber: parts.partNumber,
+        backNumber: parts.backNumber,
+        dari: lineStops.startedAt,
+        sampai: lineStops.endedAt,
+        reasonId: lineStops.reasonId,
+        reasonName: stopReasons.name,
+        catatan: lineStops.note,
+        npk: lineStops.npk,
+      })
+      .from(lineStops)
+      .innerJoin(lines, eq(lines.id, lineStops.lineId))
+      .leftJoin(parts, eq(parts.id, lineStops.partId))
+      .leftJoin(stopReasons, eq(stopReasons.id, lineStops.reasonId))
+      .where(
+        and(
+          eq(lineStops.plantId, plant.id),
+          gte(lineStops.productionDate, dari),
+          lte(lineStops.productionDate, sampai),
+          isNotNull(lineStops.endedAt),
+          like(lineStops.note, `${CATATAN_DIAM}%`),
+        ),
+      )
+      .orderBy(sql`${lineStops.reasonId} is not null`, desc(lineStops.startedAt));
+    if (rows.length === 0) return { data: [], belumDiisi: 0 };
+
+    const alasan = await this.db
+      .select({ id: stopReasons.id, name: stopReasons.name, lineId: stopReasons.lineId })
+      .from(stopReasons)
+      .where(and(eq(stopReasons.plantId, plant.id), eq(stopReasons.isActive, true)))
+      .orderBy(asc(stopReasons.sortOrder), asc(stopReasons.code));
+    return {
+      belumDiisi: rows.filter((r) => r.reasonId === null).length,
+      data: rows.map(({ lineId, catatan, ...r }) => ({
+        ...r,
+        dari: r.dari.toISOString(),
+        sampai: r.sampai!.toISOString(),
+        menit: bulat((r.sampai!.getTime() - r.dari.getTime()) / 60_000) ?? 0,
+        keterangan: catatan!.slice(CATATAN_DIAM.length).replace(/^: /, '') || null,
+        pilihan: alasan
+          .filter((a) => a.lineId === null || a.lineId === lineId)
+          .map(({ id, name }) => ({ id, name })),
+      })),
+    };
+  }
+
+  /**
+   * Alasan leader untuk satu selang diam. Hanya alasannya: waktunya sudah
+   * dipotong dari net time yang dikirim ke SAP dan tidak berubah.
+   */
+  async isiAlasanDiam(id: number, input: AlasanDiamInput, principal?: Principal) {
+    if (!(await this.bolehIsiAlasan(principal))) {
+      throw new ForbiddenException('Butuh menu Laporan Produksi di Role untuk mengisi alasan.');
+    }
+    const [baris] = await this.db
+      .select({ id: lineStops.id, plantId: lineStops.plantId, lineId: lineStops.lineId })
+      .from(lineStops)
+      .where(and(eq(lineStops.id, id), like(lineStops.note, `${CATATAN_DIAM}%`)))
+      .limit(1);
+    if (!baris || (principal?.plantId && principal.plantId !== baris.plantId)) {
+      throw new NotFoundException('Catatan diam itu tidak ditemukan.');
+    }
+    const [alasan] = await this.db
+      .select({ id: stopReasons.id })
+      .from(stopReasons)
+      .where(
+        and(
+          eq(stopReasons.id, input.reasonId),
+          eq(stopReasons.plantId, baris.plantId),
+          eq(stopReasons.isActive, true),
+          or(isNull(stopReasons.lineId), eq(stopReasons.lineId, baris.lineId)),
+        ),
+      )
+      .limit(1);
+    if (!alasan) throw new BadRequestException('Alasan berhenti itu tidak berlaku untuk line ini.');
+    const orang = principal?.kind === 'user' ? principal : null;
+    await this.db
+      .update(lineStops)
+      .set({
+        reasonId: alasan.id,
+        note: input.keterangan ? `${CATATAN_DIAM}: ${input.keterangan}` : CATATAN_DIAM,
+        npk: orang?.npk ?? null,
+        userId: orang?.sub ?? null,
+      })
+      .where(eq(lineStops.id, id));
+    return { ok: true };
+  }
+
+  private async bolehIsiAlasan(principal?: Principal): Promise<boolean> {
+    if (principal?.kind !== 'user') return false;
+    if (principal.roleKind === 'ADMIN') return true;
+    const [ada] = await this.db
+      .select({ id: menus.id })
+      .from(users)
+      .innerJoin(roleMenus, eq(roleMenus.roleId, users.roleId))
+      .innerJoin(menus, eq(menus.id, roleMenus.menuId))
+      .where(and(eq(users.id, principal.sub), eq(menus.key, 'produksi.laporan')))
+      .limit(1);
+    return Boolean(ada);
   }
 
   // ── Inti ───────────────────────────────────────────────────────────────────
@@ -389,7 +530,7 @@ export class LaporanService {
     ];
     if (lineIds.length === 0) return [];
 
-    const [infoLine, rute, berhenti] = await Promise.all([
+    const [infoLine, rute, berhenti, moldJalan] = await Promise.all([
       this.db
         .select({
           id: lines.id,
@@ -423,7 +564,33 @@ export class LaporanService {
             or(isNull(lineStops.endedAt), sql`${lineStops.endedAt} > ${jendela.dari}`),
           ),
         ),
+      // Mold yang terpasang selama shift ini, dengan jumlah part di dalamnya.
+      this.db
+        .select({
+          lineId: dandori.lineId,
+          dari: dandori.startAt,
+          sampai: dandori.selesaiAt,
+          cavity: toolings.cavity,
+          jumlahPart: sql<number>`(select count(*)::int from ${toolingParts} where ${toolingParts.toolingId} = ${toolings.id})`,
+        })
+        .from(dandori)
+        .innerJoin(toolings, eq(toolings.id, dandori.toolingId))
+        .where(
+          and(
+            inArray(dandori.lineId, lineIds),
+            lt(dandori.startAt, jendela.sampai),
+            or(isNull(dandori.selesaiAt), gt(dandori.selesaiAt, jendela.dari)),
+          ),
+        ),
     ]);
+
+    /** Null = bukan line mold: cycle time-nya per pcs. */
+    const pcsPerShotPada = (lineId: number, at: Date): number | null => {
+      const m = moldJalan.find(
+        (d) => d.lineId === lineId && d.dari! <= at && (d.sampai === null || at < d.sampai),
+      );
+      return m ? pcsPerShotMold(m.cavity, m.jumlahPart) : null;
+    };
 
     const ct = new Map(rute.map((r) => [`${r.lineId}|${r.partId}`, Number(r.ct)]));
     const lineBerCt = new Set(rute.map((r) => r.lineId));
@@ -456,7 +623,14 @@ export class LaporanService {
     const bagianPart = (h: HitungLini, partId: number) => {
       let p = h.part.get(partId);
       if (!p) {
-        p = { ok: 0, ril: 0, rol: 0, ct: ct.get(`${h.lineId}|${partId}`) ?? null };
+        p = {
+          ok: 0,
+          ril: 0,
+          rol: 0,
+          ct: ct.get(`${h.lineId}|${partId}`) ?? null,
+          perShot: false,
+          detik: 0,
+        };
         h.part.set(partId, p);
       }
       return p;
@@ -471,8 +645,13 @@ export class LaporanService {
       const p = bagianPart(h, s.partId);
       p.ok += ok;
       h.jam[i]!.ok += ok;
-      if (p.ct !== null) h.jam[i]!.detik += ok * p.ct;
-      else h.jam[i]!.tanpaCt += ok;
+      const pcsPerShot = pcsPerShotPada(s.lineId!, s.waktu);
+      if (pcsPerShot !== null) p.perShot = true;
+      if (p.ct !== null) {
+        const detik = detikDihasilkan(ok, p.ct, pcsPerShot ?? 1);
+        p.detik += detik;
+        h.jam[i]!.detik += detik;
+      } else h.jam[i]!.tanpaCt += ok;
       h.model = modelDari(s.model, s.serial) ?? h.model;
     }
 

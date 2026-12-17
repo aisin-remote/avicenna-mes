@@ -65,6 +65,7 @@ import { BackflushService } from '../backflush/backflush.service';
 import { bacaStagingConfig, keMssqlConfig } from './staging.config';
 import { SettingService } from '../setting/setting.service';
 import { GOODS_MOVEMENT, PRODUCTION_RESULT } from './staging-tables';
+import { WaktuProduksiService } from './waktu-produksi.service';
 import type { UserPrincipal } from '../auth/auth.types';
 
 const PREFIX = 'QA-TRIAL';
@@ -376,7 +377,12 @@ async function main() {
   const setting = new SettingService(db);
   await setting.onModuleInit();
   const stagingDb = new StagingDbService(setting);
-  const push = new StagingPushService(db, stagingDb, new StagingSchemaService(stagingDb));
+  const push = new StagingPushService(
+    db,
+    stagingDb,
+    new StagingSchemaService(stagingDb),
+    new WaktuProduksiService(db),
+  );
 
   /*
    * Satu unit, satu nomor seri, discan di SETIAP langkah rutenya.

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detikDihasilkan,
   hariProduksi,
   istirahatNyata,
   jamShift,
   jendelaShift,
   menitBersih,
+  pcsPerShotMold,
   persenEfisiensi,
   persenNg,
   tanggalMulaiShift,
@@ -86,5 +88,25 @@ describe('persen', () => {
   it('RIL dan ROL berbagi pembagi OK + seluruh NG', () => {
     expect(persenNg(2, 96, 4)).toBe(2);
     expect(persenNg(0, 0, 0)).toBeNull();
+  });
+});
+
+describe('line mold: cycle time per shot', () => {
+  it('mold 4 part, 50 shot × 60 detik = 50 menit, bukan 200', () => {
+    const pcs = pcsPerShotMold(1, 4);
+    const detik = [50, 50, 50, 50].reduce((n, ok) => n + detikDihasilkan(ok, 60, pcs), 0);
+    expect(detik / 60).toBe(50);
+    expect(persenEfisiensi(detik, 50)).toBe(100);
+  });
+
+  it('pcs per shot: cavity bila lebih banyak dari jumlah part', () => {
+    expect(pcsPerShotMold(1, 4)).toBe(4);
+    expect(pcsPerShotMold(4, 2)).toBe(4);
+    expect(pcsPerShotMold(1, 1)).toBe(1);
+    expect(pcsPerShotMold(2, 0)).toBe(2);
+  });
+
+  it('cycle time per pcs tidak berubah', () => {
+    expect(detikDihasilkan(50, 30)).toBe(1500);
   });
 });

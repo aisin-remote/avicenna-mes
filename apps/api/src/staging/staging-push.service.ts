@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { eq, and, lt, inArray, asc, isNull, isNotNull, sql, type Database } from '@avicenna/db';
-import { sapOutbox, plants, ngRecords, ngRevisions } from '@avicenna/db';
+import { eq, ne, and, lt, inArray, asc, isNull, isNotNull, sql, type Database } from '@avicenna/db';
+import { sapOutbox, plants, ngRecords, ngRevisions, scanEvents } from '@avicenna/db';
 import { InjectDb } from '../db/db.module';
 import { StagingDbService } from './staging-db.service';
 import { StagingSchemaService } from './staging-schema.service';
@@ -15,7 +15,15 @@ import {
   bersih,
   keTanggalStaging,
   keJamStaging,
+  KOLOM_WAKTU_PRODUKSI,
 } from './staging-tables';
+import {
+  kelompokkanProduksi,
+  nomorWoGrup,
+  type AnggotaProduksi,
+  type GrupProduksi,
+} from './grup-produksi';
+import { WaktuProduksiService, type WaktuGrup } from './waktu-produksi.service';
 import { PETA_GM_KEPALA, PETA_GM_BARIS, BELUM_DIDUKUNG } from './field-map';
 import { finishPullingMovement, storeFinishPullingMovement } from './finish-pulling-goods-movement';
 import type { DeliveryOrderSnapshot } from '@avicenna/contracts';
@@ -23,6 +31,8 @@ import type { DeliveryOrderSnapshot } from '@avicenna/contracts';
 /** Berhenti mencoba setelah sekian kali; sisanya perlu dilihat orang. */
 const MAX_ATTEMPTS = 8;
 const BATCH_DORONG = 100;
+/** Baris PRODUCTION yang dibaca sekali putaran untuk dikelompokkan per jendela. */
+const BATCH_PRODUKSI = 2000;
 const BATCH_BALASAN = 200;
 const CHUNK_NOMOR = 400;
 
@@ -62,6 +72,15 @@ interface PayloadDokumen {
   ngQty?: number;
   /** Id TT_NG yang qty-nya sudah ikut di baris ini — diisi saat didorong. */
   ngTermasuk?: number[];
+  /** Grup jendela 10 menit tempat baris ini didorong — lihat grup-produksi.ts. */
+  grupStaging?: {
+    ref: string;
+    lineId: number | null;
+    partId: number | null;
+    jendela: { dari: string; sampai: string };
+    waktu: WaktuGrup | null;
+    anggota: number[];
+  };
 }
 
 /** Menolak nama kolom/tabel yang tidak berbentuk identifier. Dirangkai ke SQL, jadi diperiksa. */
@@ -143,6 +162,7 @@ export class StagingPushService {
     @InjectDb() private readonly db: Database,
     private readonly staging: StagingDbService,
     private readonly skema: StagingSchemaService,
+    private readonly waktu: WaktuProduksiService,
   ) {}
 
   get aktif(): boolean {
@@ -158,12 +178,25 @@ export class StagingPushService {
           eq(sapOutbox.status, 'PENDING'),
           eq(sapOutbox.isSimulation, false),
           lt(sapOutbox.attempts, MAX_ATTEMPTS),
+          // Hasil produksi didorong per jendela 10 menit — lihat dorongProduksiPerJendela().
+          ne(sapOutbox.docType, 'PRODUCTION'),
         ),
       )
       .orderBy(asc(sapOutbox.occurredAt))
       .limit(BATCH_DORONG);
 
-    if (antre.length === 0) return { terkirim: 0, gagal: 0, dilewati: 0 };
+    const [{ produksi } = { produksi: 0 }] = await this.db
+      .select({ produksi: sql<number>`count(*)::int` })
+      .from(sapOutbox)
+      .where(
+        and(
+          eq(sapOutbox.status, 'PENDING'),
+          eq(sapOutbox.isSimulation, false),
+          eq(sapOutbox.docType, 'PRODUCTION'),
+        ),
+      );
+
+    if (antre.length === 0 && produksi === 0) return { terkirim: 0, gagal: 0, dilewati: 0 };
 
     if (!this.aktif) {
       // Dibiarkan PENDING: menandainya SENT akan berbohong, menandainya FAILED
@@ -171,8 +204,8 @@ export class StagingPushService {
       const alasan = this.staging.terkonfigurasi
         ? 'STAGING_PUSH_ENABLED masih false'
         : 'koneksi staging belum dikonfigurasi';
-      this.logger.debug(`${antre.length} dokumen menunggu; ${alasan}`);
-      return { terkirim: 0, gagal: 0, dilewati: antre.length, alasan };
+      this.logger.debug(`${antre.length + produksi} dokumen menunggu; ${alasan}`);
+      return { terkirim: 0, gagal: 0, dilewati: antre.length + produksi, alasan };
     }
 
     const kodePabrik = await this.petaKodePabrik();
@@ -244,10 +277,7 @@ export class StagingPushService {
       // boleh menahan transfer yang tabelnya sudah benar, dan sebaliknya.
       let pre = preflight.get(row.docType);
       if (!pre) {
-        pre =
-          row.docType === 'PRODUCTION'
-            ? await this.skema.preflightProduksi()
-            : await this.skema.preflight();
+        pre = await this.skema.preflight();
         preflight.set(row.docType, pre);
       }
       if (!pre.lulus) {
@@ -259,17 +289,7 @@ export class StagingPushService {
       }
 
       try {
-        if (row.docType === 'PRODUCTION') {
-          const lewati = await this.dorongProduksi(row, kodePabrik);
-          if (lewati) {
-            await this.db
-              .update(sapOutbox)
-              .set({ status: 'SKIPPED', lastError: lewati, attempts: row.attempts + 1 })
-              .where(eq(sapOutbox.id, row.id));
-            ditahan++;
-            continue;
-          }
-        } else await this.dorongSatu(row, kodePabrik);
+        await this.dorongSatu(row, kodePabrik);
         await this.db
           .update(sapOutbox)
           .set({
@@ -293,9 +313,16 @@ export class StagingPushService {
       }
     }
 
+    if (produksi > 0) {
+      const p = await this.dorongProduksiPerJendela(kodePabrik);
+      terkirim += p.terkirim;
+      gagal += p.gagal;
+      ditahan += p.ditahan;
+    }
+
     if (terkirim + gagal + ditahan > 0) {
       this.logger.log(
-        `dorong ke staging: ${terkirim} berhasil, ${gagal} gagal, ${ditahan} ditahan (jenis belum didukung)`,
+        `dorong ke staging: ${terkirim} berhasil, ${gagal} gagal, ${ditahan} ditahan/dilewati`,
       );
     }
     try {
@@ -338,14 +365,35 @@ export class StagingPushService {
     const C = PRODUCTION_RESULT.kolom;
     const tabel = tabelAman(PRODUCTION_RESULT.tabel);
     let terkirim = 0;
+    const selesai = new Set<number>();
 
     for (const { outboxId } of antre) {
       if (outboxId == null) continue;
       const [ob] = await this.db.select().from(sapOutbox).where(eq(sapOutbox.id, outboxId)).limit(1);
-      if (!ob?.stagingNumber) continue;
-      const payload = ob.payload as unknown as PayloadDokumen;
-      const ids =
-        ob.sourceTable === 'TT_NG' ? [Number(ob.sourceId)] : (payload.ngTermasuk ?? []).map(Number);
+      if (!ob?.stagingNumber || selesai.has(Number(ob.stagingNumber))) continue;
+      selesai.add(Number(ob.stagingNumber));
+      /*
+       * Satu baris staging membawa SEMUA anggota grup jendelanya, jadi NG
+       * terbarunya dijumlah dari semua anggota itu — bukan dari satu scan.
+       * Menghitung dari satu anggota saja berarti REV menghapus NG anggota
+       * lain yang tidak dikoreksi.
+       */
+      const anggota = await this.db
+        .select()
+        .from(sapOutbox)
+        .where(
+          and(
+            eq(sapOutbox.docType, 'PRODUCTION'),
+            eq(sapOutbox.stagingNumber, ob.stagingNumber),
+          ),
+        );
+      const idAnggota = anggota.map((a) => a.id);
+      const ids = anggota.flatMap((a) => {
+        const payload = a.payload as unknown as PayloadDokumen;
+        return a.sourceTable === 'TT_NG'
+          ? [Number(a.sourceId)]
+          : (payload.ngTermasuk ?? []).map(Number);
+      });
       const sekarang = ids.length
         ? (
             await this.db
@@ -373,7 +421,9 @@ export class StagingPushService {
         await this.db
           .update(ngRevisions)
           .set({ sapStatus: 'DITERIMA', sapPesan: 'tidak ada selisih dengan yang sudah diposting' })
-          .where(and(eq(ngRevisions.outboxId, outboxId), eq(ngRevisions.sapStatus, 'MENUNGGU')));
+          .where(
+            and(inArray(ngRevisions.outboxId, idAnggota), eq(ngRevisions.sapStatus, 'MENUNGGU')),
+          );
         continue;
       }
 
@@ -387,12 +437,14 @@ export class StagingPushService {
       await this.db
         .update(ngRevisions)
         .set({ sapStatus: 'TERKIRIM', sapRev: rev, terkirimAt: waktu })
-        .where(and(eq(ngRevisions.outboxId, outboxId), eq(ngRevisions.sapStatus, 'MENUNGGU')));
+        .where(
+          and(inArray(ngRevisions.outboxId, idAnggota), eq(ngRevisions.sapStatus, 'MENUNGGU')),
+        );
       // Dibaca ulang ambilBalasan(): hasil posting ulang menentukan status akhirnya.
       await this.db
         .update(sapOutbox)
         .set({ status: 'SENT', confirmedAt: null, lastError: null })
-        .where(eq(sapOutbox.id, outboxId));
+        .where(inArray(sapOutbox.id, idAnggota));
       terkirim++;
     }
     if (terkirim > 0) this.logger.log(`revisi NG: ${terkirim} baris staging diberi status R`);
@@ -400,7 +452,112 @@ export class StagingPushService {
   }
 
   /**
-   * Satu scan hasil produksi menjadi satu baris pada TT_PRODUCTION_RESULT.
+   * Hasil produksi → TT_PRODUCTION_RESULT, SATU BARIS PER GRUP line × part ×
+   * jendela 10 menit (Handika, 15 Des 2026). Sebelumnya satu baris per scan,
+   * dan staging tumbuh ±12 rb baris sehari.
+   *
+   * Baris outbox tetap satu per scan; anggota satu grup berbagi INT_NUMBER,
+   * jadi balasan SAP (ambilBalasan) menutup semuanya tanpa perubahan apa pun.
+   */
+  private async dorongProduksiPerJendela(
+    kodePabrik: Map<number, string>,
+  ): Promise<{ terkirim: number; gagal: number; ditahan: number }> {
+    const hasil = { terkirim: 0, gagal: 0, ditahan: 0 };
+    const pre = await this.skema.preflightProduksi();
+    if (!pre.lulus) {
+      this.logger.error(
+        `preflight PRODUCTION gagal: ${[...pre.kolomHilang, ...pre.catatan].join('; ')}`,
+      );
+      return hasil;
+    }
+
+    const rows = await this.db
+      .select()
+      .from(sapOutbox)
+      .where(
+        and(
+          eq(sapOutbox.status, 'PENDING'),
+          eq(sapOutbox.isSimulation, false),
+          eq(sapOutbox.docType, 'PRODUCTION'),
+          lt(sapOutbox.attempts, MAX_ATTEMPTS),
+        ),
+      )
+      .orderBy(asc(sapOutbox.occurredAt))
+      .limit(BATCH_PRODUKSI);
+    if (rows.length === 0) return hasil;
+
+    // Line dan part dari dokumen asalnya: kasus A bersumber TT_NG, selainnya scan.
+    const idDari = (tabel: string) =>
+      rows.filter((r) => r.sourceTable === tabel).map((r) => Number(r.sourceId));
+    const idScan = idDari('TT_HISTORY_SCAN');
+    const idNg = idDari('TT_NG');
+    const asal = new Map<string, { lineId: number | null; partId: number | null }>();
+    if (idScan.length) {
+      for (const s of await this.db
+        .select({ id: scanEvents.id, lineId: scanEvents.lineId, partId: scanEvents.partId })
+        .from(scanEvents)
+        .where(inArray(scanEvents.id, idScan)))
+        asal.set(`TT_HISTORY_SCAN:${s.id}`, s);
+    }
+    if (idNg.length) {
+      for (const n of await this.db
+        .select({ id: ngRecords.id, lineId: ngRecords.lineId, partId: ngRecords.partId })
+        .from(ngRecords)
+        .where(inArray(ngRecords.id, idNg)))
+        asal.set(`TT_NG:${n.id}`, n);
+    }
+
+    const jamKerja = await this.waktu.muatJamKerja(rows.map((r) => r.plantId));
+    const anggota: AnggotaProduksi[] = rows.map((r) => {
+      const p = r.payload as unknown as PayloadDokumen;
+      const hasilBaris =
+        p.lines?.find((b) => b.mutationType === 'PRODUCTION_IN') ??
+        p.lines?.find((b) => b.mutationType === 'NG_OUT');
+      const a = asal.get(`${r.sourceTable}:${r.sourceId}`);
+      return {
+        id: r.id,
+        plantId: r.plantId,
+        lineId: a?.lineId ?? null,
+        partId: a?.partId ?? null,
+        workCenter: p.lineCode ?? null,
+        partNumber: hasilBaris?.partNumber ?? null,
+        productionVersion: bersih(p.productionVersion),
+        occurredAt: new Date(p.occurredAt ?? r.occurredAt),
+        grupRef: p.grupStaging?.ref ?? null,
+        grupJendela: p.grupStaging
+          ? {
+              dari: new Date(p.grupStaging.jendela.dari),
+              sampai: new Date(p.grupStaging.jendela.sampai),
+            }
+          : null,
+      };
+    });
+
+    const { grup } = kelompokkanProduksi(anggota, this.waktu.cariShift(jamKerja), new Date());
+    const perId = new Map(rows.map((r) => [r.id, r]));
+    for (const g of grup) {
+      const baris = g.anggota.map((id) => perId.get(id)!);
+      try {
+        const r = await this.dorongGrupProduksi(g, baris, kodePabrik);
+        hasil.terkirim += r.terkirim;
+        hasil.ditahan += r.dilewati;
+      } catch (err) {
+        const pesan = err instanceof Error ? err.message : String(err);
+        for (const b of baris) {
+          await this.db
+            .update(sapOutbox)
+            .set({ status: 'FAILED', attempts: b.attempts + 1, lastError: pesan.slice(0, 1000) })
+            .where(and(eq(sapOutbox.id, b.id), eq(sapOutbox.status, 'PENDING')));
+        }
+        hasil.gagal += baris.length;
+        this.logger.warn(`grup produksi ${g.ref} (${baris.length} scan) gagal didorong: ${pesan}`);
+      }
+    }
+    return hasil;
+  }
+
+  /**
+   * Satu grup menjadi satu baris pada TT_PRODUCTION_RESULT.
    *
    * ── NG ikut di baris yang sama (Handika + tim SAP, 18 Nov 2026) ───────────
    *
@@ -410,49 +567,85 @@ export class StagingPushService {
    * membukukan ke SLOC reject (RE70/80/90) dari PV — tanpa kolom SLOC.
    *
    *   Kasus A  NG tanpa scan produksi: dokumen bersumber TT_NG, OK 0, NG = qty.
-   *   Kasus B  NG yang membalik scan ini SEBELUM barisnya terdorong: OK
+   *   Kasus B  NG yang membalik scan anggota SEBELUM grupnya terdorong: OK
    *            dikurangi, NG diisi — satu baris, persis desain penjemputnya.
-   *   Kasus C  NG setelah baris terdorong: TIDAK di sini (revisi 'R' menunggu
-   *            konfirmasi tim SAP); muncul di daftar NG perlu koreksi.
+   *   Kasus C  NG setelah grup terdorong: revisi 'R' (dorongRevisiNg).
    *
-   * Mengembalikan alasan bila dokumen tidak perlu didorong (NG-nya dibatalkan).
+   * Anggota kasus A yang NG-nya sudah dibatalkan dilewati sendiri-sendiri.
    */
-  private async dorongProduksi(
-    row: typeof sapOutbox.$inferSelect,
+  private async dorongGrupProduksi(
+    g: GrupProduksi,
+    baris: (typeof sapOutbox.$inferSelect)[],
     kodePabrik: Map<number, string>,
-  ): Promise<string | null> {
-    const payload = row.payload as unknown as PayloadDokumen;
-    const dariNg = payload.sourceTable === 'TT_NG';
-    const hasil =
-      payload.lines.find((b) => b.mutationType === 'PRODUCTION_IN') ??
-      payload.lines.find((b) => b.mutationType === 'NG_OUT');
-    if (!hasil?.partNumber) throw new Error('hasil produksi tidak punya nomor part');
+  ): Promise<{ terkirim: number; dilewati: number }> {
+    let dilewati = 0;
+    const isi: {
+      row: typeof sapOutbox.$inferSelect;
+      payload: PayloadDokumen;
+      hasil: BarisPayload;
+      qtyOk: number;
+      qtyNg: number;
+      ngIds: number[];
+    }[] = [];
 
-    // NG yang dilaporkan di baris ini — dibaca SAAT didorong, bukan saat dikumpulkan,
-    // supaya NG yang tercatat di antara keduanya ikut (kasus B).
-    const ng = await this.db
-      .select({ id: ngRecords.id, qty: ngRecords.qty, batal: ngRecords.cancelledAt })
-      .from(ngRecords)
-      .where(
-        dariNg
-          ? eq(ngRecords.id, Number(payload.sourceId))
-          : and(eq(ngRecords.scanEventId, Number(payload.sourceId)), isNull(ngRecords.cancelledAt)),
-      );
-    if (dariNg && (ng.length === 0 || ng[0]!.batal)) return 'NG dibatalkan sebelum terkirim ke SAP';
-    const qtyNg = ng.reduce((t, n) => t + Number(n.qty), 0);
-    const qtyProduksi = dariNg ? 0 : Math.round(hasil.qtyAbsolute);
-    const qtyOk = Math.max(0, qtyProduksi - qtyNg);
-    if (!payload.lineCode) throw new Error('work center dari line scan kosong');
-    const plant = kodePabrik.get(row.plantId);
+    for (const row of baris) {
+      const payload = row.payload as unknown as PayloadDokumen;
+      const dariNg = payload.sourceTable === 'TT_NG';
+      const hasil =
+        payload.lines.find((b) => b.mutationType === 'PRODUCTION_IN') ??
+        payload.lines.find((b) => b.mutationType === 'NG_OUT');
+      if (!hasil?.partNumber) throw new Error(`outbox ${row.id}: hasil produksi tidak punya nomor part`);
+      // NG dibaca SAAT didorong, bukan saat dikumpulkan, supaya NG yang tercatat
+      // di antara keduanya ikut (kasus B).
+      const ng = await this.db
+        .select({ id: ngRecords.id, qty: ngRecords.qty, batal: ngRecords.cancelledAt })
+        .from(ngRecords)
+        .where(
+          dariNg
+            ? eq(ngRecords.id, Number(payload.sourceId))
+            : and(eq(ngRecords.scanEventId, Number(payload.sourceId)), isNull(ngRecords.cancelledAt)),
+        );
+      if (dariNg && (ng.length === 0 || ng[0]!.batal)) {
+        await this.db
+          .update(sapOutbox)
+          .set({
+            status: 'SKIPPED',
+            lastError: 'NG dibatalkan sebelum terkirim ke SAP',
+            attempts: row.attempts + 1,
+          })
+          .where(eq(sapOutbox.id, row.id));
+        dilewati++;
+        continue;
+      }
+      const qtyNg = ng.reduce((t, n) => t + Number(n.qty), 0);
+      const qtyProduksi = dariNg ? 0 : Math.round(hasil.qtyAbsolute);
+      isi.push({
+        row,
+        payload,
+        hasil,
+        qtyOk: Math.max(0, qtyProduksi - qtyNg),
+        qtyNg,
+        ngIds: ng.map((n) => Number(n.id)),
+      });
+    }
+    if (isi.length === 0) return { terkirim: 0, dilewati };
+
+    const pertama = isi[0]!;
+    const qtyOk = isi.reduce((t, a) => t + a.qtyOk, 0);
+    const qtyNg = isi.reduce((t, a) => t + a.qtyNg, 0);
+    const lineCode = pertama.payload.lineCode;
+    const partNumber = pertama.hasil.partNumber!;
+    if (!lineCode) throw new Error('work center dari line scan kosong');
+    const plant = kodePabrik.get(g.plantId);
     if (!plant || plant.length > LEBAR.produksi.CHR_PLANT)
       throw new Error(
         `kode SAP pabrik belum diisi atau melebihi ${LEBAR.produksi.CHR_PLANT} karakter`,
       );
-    if (payload.lineCode.length > LEBAR.produksi.CHR_WORK_CENTER)
+    if (lineCode.length > LEBAR.produksi.CHR_WORK_CENTER)
       throw new Error(
         `kode line melebihi ${LEBAR.produksi.CHR_WORK_CENTER} karakter work center staging`,
       );
-    if (hasil.partNumber.length > LEBAR.produksi.CHR_PART_NO)
+    if (partNumber.length > LEBAR.produksi.CHR_PART_NO)
       throw new Error(`nomor part melebihi ${LEBAR.produksi.CHR_PART_NO} karakter staging`);
 
     /*
@@ -460,23 +653,16 @@ export class StagingPushService {
      *
      * 1. Production Version kosong. Hasil produksi TIDAK mengirim plant maupun
      *    SLOC ke SAP — penjemputnya hanya meneruskan lima field, dan SAP
-     *    menurunkan keduanya dari Production Version. Tanpa versi, SAP tidak
-     *    punya cara tahu di mana memposting. Pada seluruh contoh AII kolom ini
-     *    selalu terisi.
+     *    menurunkan keduanya dari Production Version.
      *
      * 2. Kuantitas 0. Penjemput melewatkan baris ber-INT_TOTAL_QTY = 0 kecuali
      *    statusnya 'R' (revisi). Baris seperti itu akan duduk di staging
-     *    selamanya, dan di layar kita terbaca SENT — kegagalan yang paling
-     *    sulit dilihat.
-     *
-     * Keduanya dilempar, bukan ditahan diam-diam: penyebabnya ada di data
-     * master atau di scan-nya, dan outbox akan menampilkannya sebagai FAILED
-     * dengan alasan yang bisa dikerjakan orang.
+     *    selamanya, dan di layar kita terbaca SENT.
      */
-    const versi = bersih(payload.productionVersion);
+    const versi = bersih(pertama.payload.productionVersion);
     if (!versi) {
       throw new Error(
-        `part ${hasil.partNumber} belum punya Production Version — ` +
+        `part ${partNumber} belum punya Production Version — ` +
           'SAP menurunkan plant dan SLOC dari versi itu, jadi tanpanya hasil produksi ' +
           'tidak bisa dibukukan. Isi PV di rute part + work center (Master › Rute), lalu coba ulang.',
       );
@@ -488,59 +674,65 @@ export class StagingPushService {
       );
     }
 
-    const terjadi = new Date(payload.occurredAt ?? row.occurredAt);
+    /*
+     * Net time dihitung SEKALI dan dicap ke semua anggota sebelum menulis ke
+     * staging. Percobaan ulang memakai cap itu, tidak menghitung lagi: rentang
+     * grup berikutnya dimulai dari akhir rentang grup ini, jadi angkanya harus
+     * tetap.
+     */
+    const waktu: WaktuGrup | null =
+      pertama.payload.grupStaging?.waktu ?? (await this.waktu.hitung(g));
+    const grupStaging: NonNullable<PayloadDokumen['grupStaging']> = {
+      ref: g.ref,
+      lineId: g.lineId,
+      partId: g.partId,
+      jendela: { dari: g.jendela.dari.toISOString(), sampai: g.jendela.sampai.toISOString() },
+      waktu,
+      anggota: isi.map((a) => a.row.id),
+    };
+    await this.db
+      .update(sapOutbox)
+      .set({
+        payload: sql`${sapOutbox.payload} || ${JSON.stringify({ grupStaging })}::jsonb`,
+      })
+      .where(
+        inArray(
+          sapOutbox.id,
+          isi.map((a) => a.row.id),
+        ),
+      );
+
     const sekarang = new Date();
     const C = PRODUCTION_RESULT.kolom;
     const nilai: Record<string, unknown> = {
       // INT_NUMBER TIDAK diisi — kolom IDENTITY di SQL Server.
-      [C.woNumber]: potong(`${rujukan(row.id)} ${payload.sourceTable}`, LEBAR.produksi[C.woNumber]),
+      [C.woNumber]: potong(nomorWoGrup(g.ref, g.jendela), LEBAR.produksi[C.woNumber]),
       /*
-       * YYYYMMDD, TANPA tanda hubung — meski kolomnya char(10).
-       *
-       * Lebarnya sempat membuat kita menyimpulkan formatnya ISO. Data AII
-       * membantahnya: isinya "20260930  ", delapan angka dengan dua spasi
-       * padding. Dan penjemputnya meneruskan nilai ini APA ADANYA sebagai
-       * POSTING_DATE ke RFC, tanpa memformat ulang — jadi tanda hubung berarti
-       * konversi tanggal ABAP yang gagal, bukan sekadar beda rapi.
-       *
-       * Penyaring `CHR_DATE > '20250310'` di penjemput juga hanya masuk akal
-       * untuk format ini: dengan YYYY-MM-DD, seluruh baris bertahun 2025 akan
-       * terbuang karena '-' lebih kecil daripada angka.
+       * YYYYMMDD, TANPA tanda hubung — meski kolomnya char(10). Penjemput
+       * meneruskannya apa adanya sebagai POSTING_DATE ke RFC. Tanggal kalender
+       * awal jendela, sama dengan tanggal scan-nya dulu: jendela tidak pernah
+       * melewati tengah malam.
        */
-      [C.tanggal]: keTanggalStaging(terjadi),
-      [C.bulan]: terjadi.getMonth() + 1,
-      [C.tahun]: terjadi.getFullYear(),
+      [C.tanggal]: g.tanggal,
+      [C.bulan]: g.jendela.dari.getMonth() + 1,
+      [C.tahun]: g.jendela.dari.getFullYear(),
       [C.plant]: plant,
-      [C.workCenter]: payload.lineCode,
-      [C.partNo]: hasil.partNumber,
-      [C.backNo]: wajibMuat(payload.backNumber ?? null, LEBAR.produksi[C.backNo], 'Back number'),
-      [C.partName]: potong(payload.partName ?? null, LEBAR.produksi[C.partName]),
-      /*
-       * CHR_PV — Production Version material. TERBUKTI: penjemput meneruskannya
-       * sebagai parameter PROD_VERSION ke function module-nya.
-       *
-       * Tidak pernah kosong di sini — dokumen tanpa versi sudah ditolak di
-       * atas. Dan tidak pernah ditebak '0001': menebak versi berarti hasil
-       * produksi dibukukan terhadap pasangan BOM dan routing yang belum tentu
-       * dipakai, dan SAP menurunkan plant serta SLOC dari pasangan itu.
-       */
+      [C.workCenter]: lineCode,
+      [C.partNo]: partNumber,
+      [C.backNo]: wajibMuat(
+        pertama.payload.backNumber ?? null,
+        LEBAR.produksi[C.backNo],
+        'Back number',
+      ),
+      [C.partName]: potong(pertama.payload.partName ?? null, LEBAR.produksi[C.partName]),
+      // CHR_PV — diteruskan penjemput sebagai PROD_VERSION. Tidak pernah ditebak.
       [C.pv]: potong(versi, LEBAR.produksi[C.pv]),
-      [C.uom]: potong(hasil.uom ?? null, LEBAR.produksi[C.uom]),
-      /*
-       * Ketiga kolom qty bertipe numeric(13,0) — tanpa pecahan. Dibulatkan di
-       * sini supaya pembulatannya terjadi di tempat yang terbaca, bukan diam-
-       * diam di sisi SQL Server. Pada data AII ketiganya selalu bernilai sama.
-       */
+      [C.uom]: potong(pertama.hasil.uom ?? null, LEBAR.produksi[C.uom]),
+      // numeric(13,0); pada data AII ketiganya selalu bernilai sama.
       [C.qtyOk]: qtyOk,
       [C.qtyTotal]: qtyOk,
       [C.qtyActual]: qtyOk,
-      /*
-       * ── NG: hanya INT_TOTAL_NG yang dibaca penjemput ──────────────────────
-       *
-       * Rinciannya (proses, broken test, setup, trial, lain-lain) milik MES dan
-       * tidak dikirim; baris uji SIT tim SAP (SIT-GR-SFG-RE) juga hanya mengisi
-       * total. 0 berarti FM NG tidak dipanggil untuk baris ini.
-       */
+      // Hanya INT_TOTAL_NG yang dibaca penjemput; rinciannya milik MES.
       [C.ngProcess]: 0,
       [C.ngBrokenTest]: 0,
       [C.ngSetup]: 0,
@@ -550,79 +742,56 @@ export class StagingPushService {
       [C.tanggalEntry]: keTanggalStaging(sekarang),
       [C.jamEntry]: keJamStaging(sekarang),
       [C.user]: 'AVICENNA',
-      // Tanpa ini barisnya DILEWATI penjemput — `CHR_VALIDATE = 'X'` ada di
-      // dalam `WHERE` program hasil produksi, dan DEFAULT kolomnya NULL.
+      // Tanpa ini barisnya DILEWATI penjemput (`CHR_VALIDATE = 'X'`).
       [C.validate]: FLAG.validasi,
-      /*
-       * CHR_STATUS awal '-' mengikuti DEFAULT di DDL. Program penjemputnya
-       * menerima '-' maupun NULL (`CHR_STATUS <> 'S' OR CHR_STATUS IS NULL`),
-       * jadi keduanya jalan; yang dipilih adalah nilai yang sama dengan
-       * barisnya sendiri, supaya baris kita tidak bisa dibedakan dari baris
-       * mereka.
-       *
-       * CHR_UPLOAD TIDAK diisi — DEFAULT-nya NULL dan kolomnya tidak ikut
-       * disaring di tabel ini. Middleware yang menimpanya dengan 'X' setelah
-       * RFC-nya berhasil. (Di TT_GOODS_MOVEMENT_L sebaliknya: '0' di sana
-       * WAJIB.)
-       */
+      // '-' dan '0' = DEFAULT di DDL; baris kita tidak bisa dibedakan dari baris AII.
       [C.status]: AWAL.produksi.status,
-      /*
-       * CHR_STATUS_NG punya jalur sendiri: function module
-       * ZFM_WDE_PROD_RESULT_NG, dengan kolom balasan sendiri. Nilai awalnya '0'
-       * pada data AII maupun DEFAULT di DDL. Penjemput menerima NULL juga,
-       * tetapi baris kita sebaiknya tidak bisa dibedakan dari baris mereka.
-       */
       [C.statusNg]: AWAL.produksi.statusNg,
     };
+    if (KOLOM_WAKTU_PRODUKSI) nilai[KOLOM_WAKTU_PRODUKSI] = waktu?.menit ?? 0;
     const kolom = Object.keys(nilai);
     const tabel = tabelAman(PRODUCTION_RESULT.tabel);
-    const ref = rujukan(row.id);
 
-    /*
-     * Dicari lewat RUJUKAN KITA, bukan lewat nomor dokumen.
-     *
-     * Nomornya milik SQL Server; yang kita kendalikan hanya CHR_WO_NUMBER.
-     * Pencarian ini yang membuat percobaan ulang menemukan dokumen yang
-     * terlanjur masuk, alih-alih menulisnya untuk kedua kalinya.
-     */
-    const cariMilikKita = async () =>
-      this.staging.query<{ nomor: number }>(
-        `SELECT ${identifierAman(C.nomor)} AS nomor FROM ${tabel} ` +
-          `WHERE ${identifierAman(C.woNumber)} LIKE @ref`,
-        { ref: `${ref} %` },
+    // Dicari lewat RUJUKAN GRUP: percobaan ulang menemukan baris yang terlanjur masuk.
+    const [sudahAda] = await this.staging.query<{ nomor: number }>(
+      `SELECT ${identifierAman(C.nomor)} AS nomor FROM ${tabel} ` +
+        `WHERE ${identifierAman(C.woNumber)} LIKE @ref`,
+      { ref: `${g.ref} %` },
+    );
+    let nomor = sudahAda ? Number(sudahAda.nomor) : NaN;
+    if (!sudahAda) {
+      const req = (await this.staging.kolam()).request();
+      kolom.forEach((k, i) => req.input(`v${i}`, nilai[k]));
+      const hasilTulis = await req.query<{ nomor: number }>(
+        `INSERT INTO ${tabel} (${kolom.map(identifierAman).join(', ')}) ` +
+          `OUTPUT INSERTED.${identifierAman(C.nomor)} AS nomor ` +
+          `VALUES (${kolom.map((_, i) => `@v${i}`).join(', ')})`,
       );
+      nomor = Number(hasilTulis.recordset?.[0]?.nomor);
+    }
+    if (!Number.isFinite(nomor) || nomor <= 0) {
+      throw new Error('staging tidak mengembalikan INT_NUMBER untuk dokumen produksi');
+    }
 
-    const catatNg = async () => {
-      if (ng.length === 0) return;
+    // SENT = sudah mendarat di staging, BUKAN berarti SAP menerimanya.
+    for (const a of isi) {
       await this.db
         .update(sapOutbox)
         .set({
-          payload: sql`${sapOutbox.payload} || ${JSON.stringify({ ngTermasuk: ng.map((n) => Number(n.id)) })}::jsonb`,
+          status: 'SENT',
+          stagingNumber: nomor,
+          sentAt: sekarang,
+          lastError: null,
+          attempts: a.row.attempts + 1,
+          ...(a.ngIds.length
+            ? {
+                payload: sql`${sapOutbox.payload} || ${JSON.stringify({ ngTermasuk: a.ngIds })}::jsonb`,
+              }
+            : {}),
         })
-        .where(eq(sapOutbox.id, row.id));
-    };
-
-    const sudahAda = await cariMilikKita();
-    if (sudahAda.length > 0) {
-      await this.simpanNomorStaging(row.id, Number(sudahAda[0]!.nomor));
-      await catatNg();
-      return null;
+        .where(eq(sapOutbox.id, a.row.id));
     }
-
-    const req = (await this.staging.kolam()).request();
-    kolom.forEach((k, i) => req.input(`v${i}`, nilai[k]));
-    const hasilTulis = await req.query<{ nomor: number }>(
-      `INSERT INTO ${tabel} (${kolom.map(identifierAman).join(', ')}) ` +
-        `OUTPUT INSERTED.${identifierAman(C.nomor)} AS nomor ` +
-        `VALUES (${kolom.map((_, i) => `@v${i}`).join(', ')})`,
-    );
-    const nomorBaru = Number(hasilTulis.recordset?.[0]?.nomor);
-    if (!Number.isFinite(nomorBaru) || nomorBaru <= 0) {
-      throw new Error('staging tidak mengembalikan INT_NUMBER untuk dokumen produksi');
-    }
-    await this.simpanNomorStaging(row.id, nomorBaru);
-    await catatNg();
-    return null;
+    return { terkirim: isi.length, dilewati };
   }
 
   /** Mencatat nomor yang diberikan staging; dialah kunci baca balasan nanti. */

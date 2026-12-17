@@ -27,6 +27,8 @@ import {
 import { InjectDb } from '../db/db.module';
 import { ProcessTypeService } from './process-type.service';
 import { validationError } from '../common/validation-error';
+import { MasterSapService } from '../staging/master-sap.service';
+import { KOLOM_SAP, entitasSap, susunDaftar } from '../staging/master-sap';
 import { kolomStagingDiubah } from './kolom-staging';
 
 export interface ListParams {
@@ -57,7 +59,18 @@ export class MasterService {
   constructor(
     @InjectDb() private readonly db: Database,
     private readonly processTypes: ProcessTypeService,
+    private readonly masterSap: MasterSapService,
   ) {}
+
+  /** Kolom SAP dibaca langsung dari staging bila saklarnya menyala; selain itu baris apa adanya. */
+  private async dariSumber<T extends Record<string, unknown>>(
+    entity: MasterEntity,
+    rows: T[],
+  ): Promise<T[]> {
+    return entitasSap(entity) && this.masterSap.aktif
+      ? this.masterSap.lengkapi(entity, rows)
+      : rows;
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private table(entity: MasterEntity): any {
@@ -114,6 +127,7 @@ export class MasterService {
   }
 
   async list(entity: MasterEntity, params: ListParams) {
+    if (entitasSap(entity) && this.masterSap.aktif) return this.listDariStaging(entity, params);
     const table = this.table(entity);
     /*
      * Pencarian dan penyaring digabung dengan AND: mengetik di kotak cari
@@ -150,7 +164,54 @@ export class MasterService {
     };
   }
 
+  /**
+   * Daftar saat master SAP dibaca langsung dari staging.
+   *
+   * Mencari, menyaring, dan mengurutkan dikerjakan SESUDAH digabung, karena
+   * nama dan back number tidak boleh lagi dibaca dari salinan lokal.
+   */
+  private async listDariStaging(entity: MasterEntity & keyof typeof KOLOM_SAP, params: ListParams) {
+    const def = getEntityDef(entity);
+    const sap: readonly string[] = KOLOM_SAP[entity];
+    const filters = Object.entries(params.filters ?? {});
+    const lokal = Object.fromEntries(filters.filter(([k]) => !sap.includes(k)));
+    const sama: Record<string, unknown> = {};
+    for (const f of filterFields(def).filter((x) => sap.includes(x.name))) {
+      const mentah = params.filters?.[f.name];
+      const nilai = mentah === undefined ? undefined : tafsirNilaiFilter(f, mentah);
+      if (nilai !== undefined) sama[f.name] = nilai;
+    }
+    const rows: Record<string, unknown>[] = await this.db
+      .select()
+      .from(this.table(entity))
+      .where(and(...this.filterConditions(entity, lokal)));
+    const boleh = [...def.fields.map((f) => f.name), 'id'];
+    const { data, total } = susunDaftar(await this.masterSap.lengkapi(entity, rows), {
+      q: params.q,
+      kolomCari: def.searchFields,
+      sama,
+      urut: params.sort && boleh.includes(params.sort) ? params.sort : def.defaultSort,
+      dir: params.dir,
+      page: params.page,
+      perPage: params.perPage,
+    });
+    return {
+      data,
+      meta: {
+        page: params.page,
+        perPage: params.perPage,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / params.perPage)),
+      },
+    };
+  }
+
   async findOne(entity: MasterEntity, id: number) {
+    const [row] = await this.dariSumber(entity, [await this.barisLokal(entity, id)]);
+    return row!;
+  }
+
+  private async barisLokal(entity: MasterEntity, id: number): Promise<Record<string, unknown>> {
     const table = this.table(entity);
     const rows = await this.db.select().from(table).where(eq(table.id, id)).limit(1);
     const row = rows[0];
@@ -183,7 +244,7 @@ export class MasterService {
       // 500 pertama tidak bisa dipilih sama sekali di formulir mana pun.
       .limit(10000);
 
-    return rows.map((r: Record<string, unknown>) => ({
+    return (await this.dariSumber(entity, rows as Record<string, unknown>[])).map((r) => ({
       value: Number(r.id),
       label: labelOf(r),
       // Label ringkas untuk sel tabel. Label panjang membantu saat memilih di
@@ -883,6 +944,12 @@ export class MasterService {
     await this.pastikanSatuUtama(entity, values, barisLama as Record<string, unknown>);
     this.pastikanGrupProses(entity, values, barisLama as Record<string, unknown>);
 
+    // Formulir mengirim baris utuh; isi staging tidak boleh tersimpan jadi salinan lokal.
+    if (entitasSap(entity) && this.masterSap.aktif) {
+      for (const k of KOLOM_SAP[entity]) delete values[k];
+      if (Object.keys(values).length === 0) return barisLama;
+    }
+
     try {
       await this.db.update(table).set(values).where(eq(table.id, id));
       this.segarkanKatalog(entity);
@@ -894,7 +961,7 @@ export class MasterService {
 
   async remove(entity: MasterEntity, id: number) {
     const table = this.table(entity);
-    const baris = await this.findOne(entity, id);
+    const baris = await this.barisLokal(entity, id);
     if (entity === 'process-groups' && grupTerkunci((baris as Record<string, unknown>).code)) {
       throw new BadRequestException(
         `Grup ${String((baris as Record<string, unknown>).code)} dipakai langsung oleh program — tidak bisa dihapus.`,
@@ -917,7 +984,7 @@ export class MasterService {
       throw new BadRequestException(`${def.label} tidak punya status aktif`);
     }
     const table = this.table(entity);
-    const baris = await this.findOne(entity, id);
+    const baris = await this.barisLokal(entity, id);
     if (entity === 'process-groups') {
       this.pastikanGrupProses(entity, { isActive }, baris as Record<string, unknown>);
     }
